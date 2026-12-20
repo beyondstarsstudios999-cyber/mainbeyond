@@ -2260,3 +2260,16 @@ html{ scroll-behavior:smooth; }
   height: var(--clients-gap);
   background: var(--paper);
 }
+
+
+/* ---------- Client reviews (home page, before FAQ) ---------- */
+.reviews { padding: clamp(56px, 8vw, 96px) 0; background: var(--paper-2, var(--paper)); color: var(--ink); }
+.reviews-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 28px; }
+.review-card { display: grid; gap: 12px; align-content: start; margin: 0; padding: 22px; background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--gold); }
+.review-stars { color: var(--gold-deep, var(--gold)); font-size: 18px; letter-spacing: 3px; }
+.review-card blockquote { margin: 0; font-size: 15px; line-height: 1.6; }
+.review-card figcaption { display: grid; gap: 2px; font-size: 13px; }
+.review-card figcaption span { color: var(--muted-dark); font-size: 12px; }
+.reviews-cta { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-top: 28px; padding: 22px 26px; background: var(--ink); color: var(--paper); border-left: 4px solid var(--gold); }
+.reviews-cta p { margin: 0; max-width: 560px; font-size: 15px; line-height: 1.55; }
+.reviews-cta b { color: var(--gold-light); }
