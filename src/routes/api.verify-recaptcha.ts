@@ -19,7 +19,9 @@ export const Route = createFileRoute("/api/verify-recaptcha")({
           return json({ success: false }, 400);
         }
 
-        if (!secret || typeof token !== "string" || !token || token.length > 4096) {
+        // Server not configured: report 503 (not a "failed check") so the site never locks visitors out.
+        if (!secret) return json({ success: false, error: "not_configured" }, 503);
+        if (typeof token !== "string" || !token || token.length > 4096) {
           return json({ success: false }, 400);
         }
 

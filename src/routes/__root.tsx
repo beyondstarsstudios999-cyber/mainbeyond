@@ -14,75 +14,119 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 
 
 const SITE_KEY = import.meta.env["VITE_RECAPTCHA_SITE_KEY"] as string | undefined;
+// reCAPTCHA keys only work on the domains registered for them. The gate is switched on only for
+// these hosts, so preview/staging domains (e.g. *.vercel.app) never get stuck behind a widget
+// that cannot work there. Override with VITE_RECAPTCHA_HOSTS="a.com,b.com" if needed.
+const GATE_HOSTS = (
+  (import.meta.env["VITE_RECAPTCHA_HOSTS"] as string | undefined) ??
+  "beyondstars.co.za,www.beyondstars.co.za"
+)
+  .split(",")
+  .map((h) => h.trim().toLowerCase())
+  .filter(Boolean);
 const STORAGE_KEY = "bs_captcha_ok";
 const VALID_MS = 24 * 60 * 60 * 1000; // re-check after 24 hours
+const LOAD_TIMEOUT_MS = 8000; // if reCAPTCHA has not appeared by then, let the visitor in
 
 type Status = "checking" | "needed" | "ok";
 
 function CaptchaGate({ children }: { children: ReactNode }) {
-  // Server + first client render are identical ("checking"), so no hydration mismatch.
+  // Server + first client render are identical ("checking", nothing covering the page),
+  // so there is no hydration mismatch and no blank screen if JavaScript is slow.
   const [status, setStatus] = useState<Status>(SITE_KEY ? "checking" : "ok");
   const [error, setError] = useState("");
   const boxRef = useRef<HTMLDivElement>(null);
 
-  // 1. Has this visitor already passed recently?
+  // 1. Is the gate enabled on this host, and has this visitor already passed recently?
   useEffect(() => {
     if (!SITE_KEY) return;
+    if (!GATE_HOSTS.includes(window.location.hostname.toLowerCase())) {
+      setStatus("ok");
+      return;
+    }
     try {
       const t = Number(localStorage.getItem(STORAGE_KEY));
-      if (t && Date.now() - t < VALID_MS) return setStatus("ok");
+      if (t && Date.now() - t < VALID_MS) {
+        setStatus("ok");
+        return;
+      }
     } catch {}
     setStatus("needed");
   }, []);
 
-  // 2. Load reCAPTCHA and render the checkbox when needed.
+  // 2. Load reCAPTCHA and render the checkbox when needed. Any technical failure lets the visitor in.
   useEffect(() => {
     if (status !== "needed" || !SITE_KEY) return;
     const w = window as any;
+    let done = false;
+    const failOpen = () => {
+      if (!done) {
+        done = true;
+        setStatus("ok");
+      }
+    };
+    const timer = window.setTimeout(() => {
+      if (!w.grecaptcha?.render) failOpen();
+    }, LOAD_TIMEOUT_MS);
 
     const render = () => {
+      window.clearTimeout(timer);
       if (!boxRef.current || boxRef.current.childElementCount) return;
-      w.grecaptcha.render(boxRef.current, {
-        sitekey: SITE_KEY,
-        callback: async (token: string) => {
-          setError("");
-          try {
-            const r = await fetch("/api/verify-recaptcha", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ token }),
-            });
-            if (!r.ok) throw new Error();
+      try {
+        w.grecaptcha.render(boxRef.current, {
+          sitekey: SITE_KEY,
+          callback: async (token: string) => {
+            setError("");
+            try {
+              const r = await fetch("/api/verify-recaptcha", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ token }),
+              });
+              // 403 = Google rejected the token. Anything else (including a server that is
+              // missing its secret key) must not lock people out of the site.
+              if (r.status === 403) {
+                setError("Verification failed. Please try again.");
+                w.grecaptcha.reset();
+                return;
+              }
+            } catch {}
             try {
               localStorage.setItem(STORAGE_KEY, String(Date.now()));
             } catch {}
-            setStatus("ok");
-          } catch {
-            setError("Verification failed. Please try again.");
-            w.grecaptcha.reset();
-          }
-        },
-        "expired-callback": () => w.grecaptcha.reset(),
-      });
+            failOpen();
+          },
+          "expired-callback": () => w.grecaptcha.reset(),
+          "error-callback": failOpen,
+        });
+      } catch {
+        failOpen();
+      }
     };
 
     if (w.grecaptcha?.render) {
       render();
-      return;
+    } else {
+      w.__recaptchaReady = render;
+      if (!document.getElementById("recaptcha-script")) {
+        const s = document.createElement("script");
+        s.id = "recaptcha-script";
+        s.src = "https://www.google.com/recaptcha/api.js?onload=__recaptchaReady&render=explicit";
+        s.async = true;
+        s.onerror = failOpen; // blocked by network / ad blocker / offline
+        document.head.appendChild(s);
+      }
     }
-    w.__recaptchaReady = render;
-    if (!document.getElementById("recaptcha-script")) {
-      const s = document.createElement("script");
-      s.id = "recaptcha-script";
-      s.src = "https://www.google.com/recaptcha/api.js?onload=__recaptchaReady&render=explicit";
-      s.async = true;
-      document.head.appendChild(s);
-    }
+
+    return () => {
+      done = true;
+      window.clearTimeout(timer);
+    };
   }, [status]);
 
-  // Lock scrolling while the gate is up.
+  // Lock scrolling only while the check is actually on screen.
   useEffect(() => {
-    document.body.style.overflow = status === "ok" ? "" : "hidden";
+    document.body.style.overflow = status === "needed" ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
@@ -91,7 +135,7 @@ function CaptchaGate({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
-      {status !== "ok" && (
+      {status === "needed" && (
         <div
           role="dialog"
           aria-modal="true"
@@ -108,25 +152,23 @@ function CaptchaGate({ children }: { children: ReactNode }) {
             padding: 16,
           }}
         >
-          {status === "needed" && (
-            <div style={{ textAlign: "center", maxWidth: 360 }}>
-              <img
-                src="/assets/beyondstars-logo-gold-2026-oct09.svg"
-                alt="BeyondStars Studios"
-                style={{ height: 64, margin: "0 auto 20px" }}
-              />
-              <h1 style={{ fontSize: 20, fontWeight: 600, marginBottom: 8 }}>
-                Quick check before you enter
-              </h1>
-              <p style={{ fontSize: 14, opacity: 0.75, marginBottom: 20 }}>
-                Please confirm you’re human to continue to BeyondStars Studios.
-              </p>
-              <div style={{ display: "flex", justifyContent: "center" }}>
-                <div ref={boxRef} />
-              </div>
-              {error && <p style={{ color: "#ff8a8a", fontSize: 13, marginTop: 12 }}>{error}</p>}
+          <div style={{ textAlign: "center", maxWidth: 360 }}>
+            <img
+              src="/assets/beyondstars-logo-gold-2026-oct09.svg"
+              alt="BeyondStars Studios"
+              style={{ height: 64, margin: "0 auto 20px" }}
+            />
+            <h1 style={{ fontSize: 20, fontWeight: 600, marginBottom: 8 }}>
+              Quick check before you enter
+            </h1>
+            <p style={{ fontSize: 14, opacity: 0.75, marginBottom: 20 }}>
+              Please confirm you’re human to continue to BeyondStars Studios.
+            </p>
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <div ref={boxRef} />
             </div>
-          )}
+            {error && <p style={{ color: "#ff8a8a", fontSize: 13, marginTop: 12 }}>{error}</p>}
+          </div>
         </div>
       )}
     </>
