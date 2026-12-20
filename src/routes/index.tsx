@@ -536,6 +536,118 @@ function QuoteModal({ onClose, preselect }: { onClose: () => void; preselect?: s
   );
 }
 
+const CONFETTI_COLORS = ["#d4af37", "#f1d98a", "#ffffff", "#f5e6b8", "#1c2a52", "#e8b4b8"];
+
+// Lightweight canvas confetti. No libraries; cleans itself up; skipped for reduced-motion users.
+function fireConfetti(): () => void {
+  if (typeof window === "undefined" || typeof document === "undefined") return () => {};
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return () => {};
+
+  const canvas = document.createElement("canvas");
+  canvas.setAttribute("aria-hidden", "true");
+  canvas.style.cssText =
+    "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1200;";
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return () => {};
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  canvas.width = Math.floor(w * dpr);
+  canvas.height = Math.floor(h * dpr);
+  ctx.scale(dpr, dpr);
+  document.body.appendChild(canvas);
+
+  type Piece = {
+    x: number; y: number; vx: number; vy: number; size: number;
+    rot: number; vr: number; color: string; round: boolean; life: number; wobble: number;
+  };
+  const pieces: Piece[] = [];
+  const perSide = w < 600 ? 55 : 85;
+  const make = (fromLeft: boolean): Piece => {
+    const angle = ((fromLeft ? 55 : 125) + (Math.random() * 30 - 15)) * (Math.PI / 180);
+    const speed = (h * 0.9) * (0.55 + Math.random() * 0.55);
+    return {
+      x: fromLeft ? w * 0.04 : w * 0.96,
+      y: h * 0.95,
+      vx: Math.cos(angle) * speed,
+      vy: -Math.sin(angle) * speed,
+      size: 6 + Math.random() * 6,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 12,
+      color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+      round: Math.random() < 0.25,
+      life: 1,
+      wobble: Math.random() * Math.PI * 2,
+    };
+  };
+  for (let i = 0; i < perSide; i++) {
+    pieces.push(make(true), make(false));
+  }
+  // A gentle shower from the top as well.
+  for (let i = 0; i < perSide; i++) {
+    pieces.push({
+      x: Math.random() * w, y: -20 - Math.random() * h * 0.5,
+      vx: (Math.random() - 0.5) * 60, vy: 60 + Math.random() * 120,
+      size: 5 + Math.random() * 6, rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 8,
+      color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+      round: Math.random() < 0.25, life: 1, wobble: Math.random() * Math.PI * 2,
+    });
+  }
+
+  let raf = 0;
+  let last = performance.now();
+  const start = last;
+  let stopped = false;
+
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    cancelAnimationFrame(raf);
+    canvas.remove();
+  };
+
+  const frame = (now: number) => {
+    if (stopped) return;
+    const dt = Math.min((now - last) / 1000, 0.033); // clamp so tab switches never cause jumps
+    last = now;
+    const elapsed = (now - start) / 1000;
+    ctx.clearRect(0, 0, w, h);
+
+    let alive = 0;
+    for (const p of pieces) {
+      p.vy += 900 * dt;               // gravity
+      p.vx *= 1 - 1.6 * dt;           // air drag
+      p.vy *= 1 - 0.9 * dt;
+      p.wobble += 6 * dt;
+      p.x += (p.vx + Math.sin(p.wobble) * 25) * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vr * dt;
+      if (elapsed > 2.6) p.life -= dt / 1.4; // fade out at the end
+      if (p.life <= 0 || p.y > h + 30) continue;
+      alive++;
+      ctx.save();
+      ctx.globalAlpha = Math.max(p.life, 0);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      if (p.round) {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size / 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.6);
+      }
+      ctx.restore();
+    }
+    if (alive === 0 || elapsed > 6) return stop();
+    raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+  return stop;
+}
+
 const WEDDING_SPECIAL_DISMISSED_KEY = "beyondstars-wedding-special-dismissed";
 let weddingSpecialShownThisLoad = false;
 
@@ -545,6 +657,14 @@ function WeddingSpecialPromotion() {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const popupAudioRef = useRef<AudioContext | null>(null);
+  const confettiStopRef = useRef<(() => void) | null>(null);
+
+  const celebrate = () => {
+    confettiStopRef.current?.();
+    confettiStopRef.current = fireConfetti();
+  };
+
+  useEffect(() => () => confettiStopRef.current?.(), []);
 
   useEffect(() => {
     const unlockAudio = () => {
@@ -594,6 +714,7 @@ function WeddingSpecialPromotion() {
       weddingSpecialShownThisLoad = true;
       setVisible(true);
       playPopupSound();
+      celebrate();
     }, 1800);
     return () => window.clearTimeout(timer);
   }, []);
@@ -662,14 +783,15 @@ function WeddingSpecialPromotion() {
             onClick={() => {
               playPopupSound();
               setDetailsOpen(true);
+              celebrate();
             }}
             aria-haspopup="dialog"
-            aria-label="Open the R6,500 Gauteng wedding special"
+            aria-label="Open the R8,500 Gauteng wedding special"
           >
             <img src="/assets/wedding-special-teaser-2027.webp" alt="" />
             <span className="wedding-special-teaser-copy">
               <strong>Wedding special</strong>
-              <span>R6 500 · Gauteng</span>
+              <span>R8 500 · Gauteng</span>
               <span className="wedding-special-open">See the offer <span aria-hidden="true">↗</span></span>
             </span>
           </Button>
@@ -710,8 +832,8 @@ function WeddingSpecialPromotion() {
               <h2 id="wedding-special-title">Your day, beautifully remembered.</h2>
               <div className="wedding-special-price">
                 <span className="wedding-special-was">Was R10 000</span>
-                <strong>R6 500</strong>
-                <span className="wedding-special-saving">Save R3 500</span>
+                <strong>R8 500</strong>
+                <span className="wedding-special-saving">Save R1 500</span>
               </div>
             </div>
             <div className="wedding-special-content">
@@ -746,7 +868,7 @@ function WeddingSpecialPromotion() {
               </div>
             </div>
             <div className="wedding-special-footer">
-              <p><span>Offer ends</span><strong>6 January 2027</strong></p>
+              <p><span>Offer ends</span><strong>6 March 2027</strong></p>
               <Link to="/wedding-booking" className="wedding-special-cta">
                 Reserve your date <span aria-hidden="true">→</span>
               </Link>
