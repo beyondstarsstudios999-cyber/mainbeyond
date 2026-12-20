@@ -1115,7 +1115,7 @@ nav.gallery-back a:hover{ text-decoration:underline; }
 
 /* Clients logo divider */
 .clients-divider {
-  background: var(--navy) url('/assets/clients-bg.webp') center / cover no-repeat;
+  background: #0d1b32 url('/assets/clients-bg-flat.webp?v=2') center / cover no-repeat;
   color: var(--paper);
   padding: clamp(40px, 6vw, 72px) 0 clamp(40px, 6vw, 72px);
   border-top: 1px solid rgba(243, 238, 225, 0.12);
