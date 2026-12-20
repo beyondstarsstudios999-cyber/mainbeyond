@@ -648,6 +648,13 @@ function fireConfetti(): () => void {
   return stop;
 }
 
+const GOOGLE_REVIEWS_URL = "https://share.google/s3SXDXdHj4RfbR6HT";
+
+// Paste your real Google reviews here, one block per review, e.g.
+//   { name: "Thandi M.", text: "Beautiful photos, delivered on time!", rating: 5, date: "March 2026" },
+// While this list is empty, the section just shows the "Read our Google reviews" button.
+const GOOGLE_REVIEWS: { name: string; text: string; rating?: number; date?: string }[] = [];
+
 const WEDDING_SPECIAL_DISMISSED_KEY = "beyondstars-wedding-special-dismissed";
 let weddingSpecialShownThisLoad = false;
 
@@ -1043,148 +1050,46 @@ function Index() {
 
         <HeroCarousel />
 
-        <section id="film">
+        <section className="reviews" id="reviews" aria-labelledby="reviews-title">
           <div className="wrap">
             <div className="section-head reveal">
               <div>
-                <span className="kicker">01 — Film &amp; Weddings</span>
-                <h2 className="section-title display">In motion.</h2>
+                <span className="kicker">Client reviews</span>
+                <h2 id="reviews-title" className="section-title display">What our clients say</h2>
               </div>
-              <p className="section-note">
-                Music videos, invitation motion graphics, and full wedding-day coverage.
-              </p>
+              <p className="section-note">Real reviews from our Google Business page.</p>
             </div>
 
-            <div className="split reveal">
-              <div className="split-col">
-                <h3>Video</h3>
-                <div className="price-list">
-                  <div className="price-row">
-                    <span className="ribbon"></span>
-                    <span className="price-label">Music Video</span>
-                    <span className="price-value">
-                      R6 000<sup>+</sup>
-                    </span>
-                  </div>
-                  <div className="price-row">
-                    <span className="ribbon"></span>
-                    <span className="price-label">Wedding Invitation Motion</span>
-                    <span className="price-value">R500</span>
-                  </div>
-                </div>
+            {GOOGLE_REVIEWS.length > 0 && (
+              <div className="reviews-grid reveal">
+                {GOOGLE_REVIEWS.map((r) => (
+                  <figure className="review-card" key={r.name + r.text.slice(0, 12)}>
+                    <div className="review-stars" role="img" aria-label={`${r.rating ?? 5} out of 5 stars`}>
+                      {"★".repeat(r.rating ?? 5)}
+                    </div>
+                    <blockquote>{r.text}</blockquote>
+                    <figcaption>
+                      <b>{r.name}</b>
+                      {r.date && <span>{r.date}</span>}
+                    </figcaption>
+                  </figure>
+                ))}
               </div>
-              <div className="split-col">
-                <h3>Weddings</h3>
-                <div className="price-list">
-                  <div className="price-row">
-                    <span className="ribbon"></span>
-                    <span className="price-label">
-                      Wedding Photography Only<small>Booked hourly</small>
-                    </span>
-                    <span className="price-value">
-                      R3 500<sup>/hr</sup>
-                    </span>
-                  </div>
-                  <div className="price-row">
-                    <span className="ribbon"></span>
-                    <span className="price-label">
-                      Wedding Videography Only<small>Booked hourly</small>
-                    </span>
-                    <span className="price-value">
-                      R5 000<sup>/hr</sup>
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            )}
 
-            <div className="featured-row reveal">
-              <span className="featured-tag">Most booked</span>
-              <span className="ribbon"></span>
-              <span className="price-label">
-                Wedding Photoshoot &amp; Photography
-                <small style={{ color: "var(--muted-light)" }}>
-                  Photography and videography together, 6 hours on the day
-                </small>
-              </span>
-              <span className="price-value">R9 000</span>
-            </div>
-          </div>
-        </section>
-
-        <section className="graduation" id="graduation">
-          <div className="grad-grid reveal">
-            <div className="grad-copy">
-              <h2 className="grad-heading">
-                <span className="grad-cap" aria-hidden="true">🎓</span>
-                <span className="grad-word">Graduation</span>
-                <span className="grad-sub">Photography</span>
-              </h2>
+            <div className="reviews-cta reveal">
               <p>
-                You worked years for this day — let's make sure it looks like it. From the
-                tassel turn to the family hugs afterwards, we capture the pride, the joy and
-                every cap tossed into the sky.
+                <b>See what everyone is saying.</b> Read every review — and add your own — on our Google
+                Business page.
               </p>
-              <p>
-                Individual portraits, family group shots and full ceremony coverage, delivered
-                in crisp high resolution — ready for frames, albums and every auntie's
-                WhatsApp status.
-              </p>
-              <button className="grad-book-btn" onClick={() => openQuote(["Graduation Photoshoot"])}>
-                Book now
-              </button>
-            </div>
-            <div className="grad-photo">
-              <img
-                src="/assets/graduation.png"
-                alt="Graduates celebrating in their caps and gowns"
-              />
-            </div>
-          </div>
-        </section>
-
-        <section id="photography" className="dark-section">
-          <div className="wrap">
-            <div className="section-head reveal">
-              <div>
-                <span className="kicker">02 — Photography</span>
-                <h2 className="section-title display">In the frame.</h2>
-              </div>
-              <p className="section-note">
-                Hourly studio and location rates for every subject — from newborns to boardrooms.
-              </p>
-            </div>
-
-            <div className="shoot-grid reveal">
-              {[
-                ["01", "Studio", "Session", "R1 200"],
-                ["02", "Kids", "Photoshoot", "R750"],
-                ["03", "Adult", "Photoshoot", "R1 200"],
-                ["04", "Corporate", "Portraits", "R5 700"],
-              ].map(([num, a, b, price]) => (
-                <div className="shoot-card" key={num}>
-                  <span className="shoot-num mono">{num}</span>
-                  <span className="shoot-name">
-                    {a}
-                    <br />
-                    {b}
-                  </span>
-                  <span className="shoot-price">
-                    {price}
-                    <sup>/hr</sup>
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div className="web-strip reveal">
-              <div className="l">
-                <span className="ribbon"></span>
-                <div>
-                  <div className="name display">Websites</div>
-                  <div className="desc">Custom-built, starting rate</div>
-                </div>
-              </div>
-              <span className="price">R1 200+</span>
+              <a
+                className="intro-button intro-button-gold"
+                href={GOOGLE_REVIEWS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Read our Google reviews <span aria-hidden="true">↗</span>
+              </a>
             </div>
           </div>
         </section>
