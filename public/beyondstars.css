@@ -1447,6 +1447,8 @@ nav.gallery-back a:hover{ text-decoration:underline; }
   border: 1px solid color-mix(in oklab, var(--gold) 72%, var(--paper));
   background: var(--ink);
   color: var(--paper);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
   box-shadow: 0 16px 44px color-mix(in oklab, var(--ink) 42%, transparent);
   animation: wedding-special-arrive .45s cubic-bezier(.2,.8,.2,1) both;
   will-change: transform, opacity;
@@ -1466,7 +1468,7 @@ nav.gallery-back a:hover{ text-decoration:underline; }
 .wedding-special-trigger img {
   display: block;
   width: 100%;
-  aspect-ratio: 603 / 710;
+  aspect-ratio: 1024 / 1536;
   object-fit: cover;
 }
 .wedding-special-teaser-copy {
