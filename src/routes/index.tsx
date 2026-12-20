@@ -795,7 +795,7 @@ function WeddingSpecialPromotion() {
             aria-haspopup="dialog"
             aria-label="Open the R8,500 Gauteng wedding special"
           >
-            <img src="/assets/wedding-special-teaser-2027.webp" alt="" />
+            <img src="/assets/wedding-special-teaser-2027-v2.webp" alt="Wedding special: photography and videography, R8,500, valid until 6 March 2027" width={1024} height={1536} />
             <span className="wedding-special-teaser-copy">
               <strong>Wedding special</strong>
               <span>R8 500 · Gauteng</span>
