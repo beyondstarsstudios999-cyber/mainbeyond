@@ -1442,13 +1442,14 @@ nav.gallery-back a:hover{ text-decoration:underline; }
   top: 50%;
   left: 50%;
   translate: -50% -50%;
-  width: min(224px, calc(100vw - 28px));
+  width: min(310px, calc(100vw - 28px));
   overflow: hidden;
   border: 1px solid color-mix(in oklab, var(--gold) 72%, var(--paper));
   background: var(--ink);
   color: var(--paper);
   box-shadow: 0 16px 44px color-mix(in oklab, var(--ink) 42%, transparent);
   animation: wedding-special-arrive .45s cubic-bezier(.2,.8,.2,1) both;
+  will-change: transform, opacity;
 }
 .wedding-special-trigger {
   display: block;
@@ -1471,10 +1472,10 @@ nav.gallery-back a:hover{ text-decoration:underline; }
 .wedding-special-teaser-copy {
   display: grid;
   gap: 4px;
-  padding: 12px 14px 14px;
+  padding: 14px 16px 16px;
 }
-.wedding-special-teaser-copy strong { color: var(--gold-light); font-size: 14px; }
-.wedding-special-teaser-copy > span { font-size: 12px; }
+.wedding-special-teaser-copy strong { color: var(--gold-light); font-size: 18px; }
+.wedding-special-teaser-copy > span { font-size: 15px; }
 .wedding-special-teaser-copy .wedding-special-open {
   display: flex;
   align-items: center;
@@ -1513,7 +1514,7 @@ nav.gallery-back a:hover{ text-decoration:underline; }
 }
 .wedding-special-dialog {
   position: relative;
-  width: min(760px, 100%);
+  width: min(880px, 100%);
   max-height: min(92vh, 940px);
   overflow: auto;
   border: 1px solid color-mix(in oklab, var(--gold) 75%, transparent);
@@ -1610,10 +1611,10 @@ nav.gallery-back a:hover{ text-decoration:underline; }
 .wedding-special-cta:hover { background: var(--gold-light); }
 @keyframes wedding-special-arrive { from { opacity: 0; scale: .96; } to { opacity: 1; scale: 1; } }
 @media (max-width: 600px) {
-  .wedding-special-teaser { width: min(172px, calc(100vw - 28px)); }
-  .wedding-special-teaser-copy { padding: 9px 10px 11px; }
-  .wedding-special-teaser-copy strong { font-size: 12px; }
-  .wedding-special-teaser-copy > span { font-size: 10px; }
+  .wedding-special-teaser { width: min(240px, calc(100vw - 28px)); }
+  .wedding-special-teaser-copy { padding: 11px 12px 13px; }
+  .wedding-special-teaser-copy strong { font-size: 15px; }
+  .wedding-special-teaser-copy > span { font-size: 12px; }
   .wedding-special-content { grid-template-columns: 1fr; gap: 22px; }
   .wedding-special-notes { grid-column: auto; }
   .wedding-special-dialog { max-height: 94vh; }
