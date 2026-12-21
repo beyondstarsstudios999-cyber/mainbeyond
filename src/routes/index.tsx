@@ -480,6 +480,14 @@ function QuoteModal({ onClose, preselect }: { onClose: () => void; preselect?: s
   const total = QUOTE_SERVICES.filter(([l]) => selected.has(l)).reduce((s, [, p]) => s + p, 0);
   const chosen = QUOTE_SERVICES.filter(([l]) => selected.has(l));
   const summary = chosen.map(([l, p, suffix]) => `${l} — ${formatR(p)}${suffix ?? ""}`).join("\n");
+  // Opened from "Book this package": list only that package.
+  const booked = Boolean(preselect?.length);
+  const groups = booked
+    ? QUOTE_SERVICE_GROUPS.map((g) => ({
+        ...g,
+        services: g.services.filter(([l]) => preselect?.includes(l)),
+      })).filter((g) => g.services.length)
+    : QUOTE_SERVICE_GROUPS;
   const mailBody = encodeURIComponent(
     `Hi BeyondStars Studios,\n\nI'd like a quotation for:\n\n${summary || "(services)"}\n\nEstimated total: ${formatR(total)}\n\nThanks!`,
   );
@@ -490,16 +498,22 @@ function QuoteModal({ onClose, preselect }: { onClose: () => void; preselect?: s
         <button className="modal-close" onClick={onClose} aria-label="Close">
           ×
         </button>
-        <h3 className="display">Get a quotation</h3>
-        <p className="modal-sub">Tick what you need — your estimate adds up below, then send it straight to us.</p>
+        <h3 className="display">{booked ? "Your booking" : "Get a quotation"}</h3>
+        <p className="modal-sub">
+          {booked
+            ? "Here is the package you chose. Send it straight to us."
+            : "Tick what you need — your estimate adds up below, then send it straight to us."}
+        </p>
         <div className="quote-list">
-          {QUOTE_SERVICE_GROUPS.map((group) => (
+          {groups.map((group) => (
             <section className="quote-group" key={group.title} aria-label={group.title}>
               <h4 className="quote-group-title">{group.title}</h4>
               {group.services.map(([label, price, suffix]) => (
                 <label key={label} className={selected.has(label) ? "quote-item selected" : "quote-item"}>
                   <span className="qi-label">
-                    <input type="checkbox" checked={selected.has(label)} onChange={() => toggle(label)} />
+                    {!booked && (
+                      <input type="checkbox" checked={selected.has(label)} onChange={() => toggle(label)} />
+                    )}
                     {label}
                   </span>
                   <span className="qi-price">
@@ -516,7 +530,9 @@ function QuoteModal({ onClose, preselect }: { onClose: () => void; preselect?: s
           <b className="mono">{formatR(total)}</b>
         </div>
         <p className="quote-note">
-          Hourly rates are billed per hour booked — final quote confirmed by email.
+          {booked
+            ? "Transport is quoted separately. Final quote confirmed by email."
+            : "Hourly rates are billed per hour booked — final quote confirmed by email."}
         </p>
         <a
           className="btn btn-primary"
