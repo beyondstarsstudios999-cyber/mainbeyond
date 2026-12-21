@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const BUSINESS_EMAIL = "hilton@beyondstars.co.za";
 export const WHATSAPP_NUMBER = "27672338490";
-export const PACKAGE_PRICE = "R6,500";
+export const PACKAGE_PRICE = "R8,500";
 
 export const WEDDING_INCLUSIONS = [
   "Couple interviews (1-2 minutes per person)",
@@ -16,8 +16,8 @@ export const WEDDING_INCLUSIONS = [
 
 export const WEDDING_PAYMENT_SCHEDULE = [
   ["Booking deposit (to secure the date)", "R1,500"],
-  ["On the event day", "R3,000"],
-  ["When the project is ready", "R2,000"],
+  ["On the event day", "R4,000"],
+  ["When the project is ready", "R3,000"],
 ] as const;
 
 const validWeddingDate = (value: string) => {
@@ -72,7 +72,7 @@ export function makeBookingMessage(fields: WeddingBookingFields) {
     "Coverage: Maximum 6 hours",
     `Additional requests: ${fields.notes || "None"}`,
     "",
-    "Payment schedule: R1,500 booking deposit; R3,000 on event day; R2,000 when the project is ready.",
+    "Payment schedule: R1,500 booking deposit; R4,000 on event day; R3,000 when the project is ready.",
     "Travel, transport, hospitality and accommodation are excluded if required.",
     "Please confirm availability and next steps.",
   ].join("\n");

@@ -197,8 +197,8 @@ export const PACKAGE_INCLUSIONS = [
 
 export const PAYMENT_SCHEDULE: Array<[string, string]> = [
   ["Booking deposit (to secure the date)", "R1 500"],
-  ["On the event day", "R3 000"],
-  ["When the project is ready", "R2 000"],
+  ["On the event day", "R4 000"],
+  ["When the project is ready", "R3 000"],
 ];
 
 export function formatWeddingDate(iso: string): string {
@@ -222,7 +222,7 @@ export function buildBookingPdf(data: BookingPdfData): Blob {
   doc.rect(0, 112, PAGE_W, 4, GOLD);
   doc.text(M, 40, "BEYONDSTARS STUDIOS", 11, GOLD_LIGHT, true);
   doc.text(M, 74, "Wedding Special Booking", 26, WHITE, true);
-  doc.text(M, 98, "Photography & Cinematic Videography  |  R6 500", 11, GOLD_LIGHT);
+  doc.text(M, 98, "Photography & Cinematic Videography  |  R8 500", 11, GOLD_LIGHT);
   const refW = textWidth(data.reference, 9, true);
   doc.text(PAGE_W - M - refW, 40, data.reference, 9, GOLD_LIGHT, true);
   const sub = data.submittedAt.toLocaleString("en-ZA", { dateStyle: "long", timeStyle: "short" });
@@ -294,7 +294,7 @@ export function buildBookingPdf(data: BookingPdfData): Blob {
   }
   doc.rect(M, y - 14, CW, 26, PAPER);
   doc.text(M + 10, y + 3, "Total package price", 11.5, NAVY, true);
-  const total = "R6 500";
+  const total = "R8 500";
   doc.text(PAGE_W - M - 10 - textWidth(total, 12, true), y + 3, total, 12, NAVY, true);
   y += 34;
   const note =
