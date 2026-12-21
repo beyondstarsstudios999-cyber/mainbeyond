@@ -35,10 +35,10 @@ const emptyForm: BookingForm = {
   website: "",
 };
 
-const weddingSpecial = "Wedding Special Package — R6,500";
+const weddingSpecial = "Wedding Special Package — R8,500";
 
 function priceFor(serviceTitle: string, option: string) {
-  if (serviceTitle === "Weddings" && option === weddingSpecial) return "R6,500";
+  if (serviceTitle === "Weddings" && option === weddingSpecial) return "R8,500";
   const service = SERVICES.find((item) => item.title === serviceTitle);
   if (!service || !option) return "";
   const match = service.prices.find(([label]) => label.toLowerCase() === option.toLowerCase());
