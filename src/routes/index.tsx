@@ -395,7 +395,7 @@ const FAQS_MORE: Faq[] = [
   },
   {
     q: "How does payment work for the wedding special?",
-    a: "It is paid in three steps: the R1 500 booking deposit that secures your date, R3 000 on the event day before the shoot, and R2 000 when your project is ready.",
+    a: "It is paid in three steps: the R1 500 booking deposit that secures your date, R4 000 on the event day before the shoot, and R3 000 when your project is ready.",
   },
   {
     q: "Are travel and accommodation included?",
@@ -871,8 +871,8 @@ function WeddingSpecialPromotion() {
                 </div>
                 <div className="wedding-special-payment-steps">
                   <div><span>Booking deposit · secures your date</span><strong>R1 500</strong></div>
-                  <div><span>On the event day · before the shoot</span><strong>R3 000</strong></div>
-                  <div><span>When the project is ready</span><strong>R2 000</strong></div>
+                  <div><span>On the event day · before the shoot</span><strong>R4 000</strong></div>
+                  <div><span>When the project is ready</span><strong>R3 000</strong></div>
                 </div>
               </section>
               <div className="wedding-special-notes">

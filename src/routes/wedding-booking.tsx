@@ -26,7 +26,7 @@ export const Route = createFileRoute("/wedding-booking")({
       { property: "og:title", content: "Wedding Special Booking — BeyondStars Studios" },
       {
         property: "og:description",
-        content: "Wedding photography and cinematic videography special, R6 500 for the 2026 season.",
+        content: "Wedding photography and cinematic videography special, R8 500 for the 2026 season.",
       },
       { property: "og:type", content: "website" },
     ],
@@ -174,7 +174,7 @@ function WeddingBookingPage() {
       `Wedding date: ${formatWeddingDate(d.weddingDate)}`,
       `Venue: ${d.venue}`,
       `Venue address: ${d.venueAddress || "Not provided"}`,
-      "Package: R6 500",
+      "Package: R8 500",
       "Coverage: Maximum 6 hours",
       `Additional requests: ${d.requests || "None"}`,
       "",
@@ -283,7 +283,7 @@ function WeddingBookingPage() {
         venue: d.venue,
         venue_address: d.venueAddress || "Not provided",
         additional_requests: d.requests || "None",
-        package: "Wedding Special — R6 500",
+        package: "Wedding Special — R8 500",
         booking_summary: summaryText(d),
       };
       let ok = false;
@@ -414,7 +414,7 @@ function WeddingBookingPage() {
           <div className="wrap">
             <span className="kicker">BeyondStars Studios</span>
             <h1 className="svc-title">Your Wedding. Our Story.</h1>
-            <p className="bk-price">R6 500</p>
+            <p className="bk-price">R8 500</p>
             <p className="svc-tagline">Wedding Photography &amp; Cinematic Videography Special</p>
           </div>
         </section>
@@ -555,7 +555,7 @@ function WeddingBookingPage() {
                   ))}
                   <li className="bk-pay-total">
                     <span>Total package price</span>
-                    <b>R6 500</b>
+                    <b>R8 500</b>
                   </li>
                 </ul>
                 <p className="bk-note">
