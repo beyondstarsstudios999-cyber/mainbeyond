@@ -2292,3 +2292,25 @@ html{ scroll-behavior:smooth; }
 .wedding-packages-dialog .wp-list li::before{margin-right:5px}
 .wedding-packages-dialog .btn{width:100%;justify-content:center;text-align:center;padding:10px 6px;font-size:12px;margin-top:auto}
 .wedding-packages-dialog .wp-note{font-size:11px;margin-top:10px}
+
+/* Reviews slider */
+.reviews{background:var(--ink)}
+.reviews .section-title,.reviews .section-note{color:var(--paper)}
+.reviews .reviews-cta{border:1px solid var(--gold)}
+.rv{margin-top:28px}
+.rv-track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.rv-track::-webkit-scrollbar{display:none}
+.rv-card{flex:0 0 calc((100% - 32px)/3);scroll-snap-align:start;margin:0;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;min-height:200px;padding:20px;background:var(--paper);color:var(--ink);border-radius:14px}
+@media (max-width:900px){.rv-card{flex-basis:calc((100% - 16px)/2)}}
+@media (max-width:600px){.rv-card{flex-basis:100%}}
+.rv-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rv-stars{color:var(--gold-deep);font-size:18px;letter-spacing:1px}
+.rv-date,.rv-source{font-size:12px;opacity:.65}
+.rv-card blockquote{margin:0;font-size:15px;line-height:1.6}
+.rv-card figcaption{display:flex;align-items:center;gap:10px;margin-top:auto;font-size:13px}
+.rv-avatar{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--gold-light);font-size:12px;font-weight:700}
+.rv-source{margin-left:auto}
+.rv-pages{display:flex;justify-content:center;gap:6px;margin-top:18px}
+.rv-pages button{min-width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--paper);font-size:15px;cursor:pointer}
+.rv-pages button[aria-current]{background:var(--gold);color:var(--ink);font-weight:700}
+.rv-pages button:disabled{opacity:.35;cursor:default}
