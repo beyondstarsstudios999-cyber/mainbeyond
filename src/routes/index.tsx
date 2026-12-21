@@ -664,12 +664,81 @@ function fireConfetti(): () => void {
   return stop;
 }
 
-const GOOGLE_REVIEWS_URL = "https://share.google/s3SXDXdHj4RfbR6HT";
+const GOOGLE_REVIEWS_URL = "https://share.google/3KcblV34yvtgXHxei";
 
-// Paste your real Google reviews here, one block per review, e.g.
-//   { name: "Thandi M.", text: "Beautiful photos, delivered on time!", rating: 5, date: "March 2026" },
-// While this list is empty, the section just shows the "Read our Google reviews" button.
-const GOOGLE_REVIEWS: { name: string; text: string; rating?: number; date?: string }[] = [];
+// Copied word for word from the Google Business page, newest first.
+const GOOGLE_REVIEWS = [
+  { name: "HilCare Reacts", date: "Dec 21, 2026", rating: 5, text: "uNtswempu Boi!" },
+  { name: "Cover King", date: "Dec 21, 2026", rating: 5, text: "aFFORDABLE AND pROFESSIONAL KEEP UP THE GREAT WORK" },
+  { name: "Malificent Empire", date: "Aug 09, 2023", rating: 5, text: "You guys are the best❤️Keep up the great work" },
+  { name: "Peter Montsho", date: "Jul 30, 2023", rating: 5, text: "Great service!!" },
+  { name: "Zodwa Nyingwa", date: "Jul 30, 2023", rating: 5, text: "Affordable services 😉" },
+];
+
+function ReviewsSlider() {
+  const track = useRef<HTMLDivElement>(null);
+  const [page, setPage] = useState(0);
+  const [pages, setPages] = useState(1);
+
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const measure = () => {
+      const total = Math.max(1, Math.ceil((el.scrollWidth - 4) / (el.clientWidth + 16)));
+      const atEnd = el.scrollLeft >= el.scrollWidth - el.clientWidth - 4;
+      setPages(total);
+      setPage(atEnd ? total - 1 : Math.round(el.scrollLeft / (el.clientWidth + 16)));
+    };
+    measure();
+    el.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      el.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  const go = (n: number) => {
+    const el = track.current;
+    el?.scrollTo({ left: n * (el.clientWidth + 16), behavior: "smooth" });
+  };
+
+  return (
+    <div className="rv">
+      <div className="rv-track" ref={track}>
+        {GOOGLE_REVIEWS.map((r) => (
+          <figure className="rv-card" key={r.name}>
+            <div className="rv-top">
+              <span className="rv-stars" role="img" aria-label={`${r.rating} out of 5 stars`}>
+                <b>{r.rating}</b> {"★".repeat(r.rating)}
+              </span>
+              <span className="rv-date">{r.date}</span>
+            </div>
+            <blockquote>{r.text}</blockquote>
+            <figcaption>
+              <span className="rv-avatar" aria-hidden="true">
+                {r.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()}
+              </span>
+              <span>{r.name}</span>
+              <span className="rv-source">Google</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      {pages > 1 && (
+        <nav className="rv-pages" aria-label="Review pages">
+          <button type="button" aria-label="Previous reviews" disabled={page === 0} onClick={() => go(page - 1)}>‹</button>
+          {Array.from({ length: pages }, (_, i) => (
+            <button type="button" key={i} aria-current={i === page ? "page" : undefined} onClick={() => go(i)}>
+              {i + 1}
+            </button>
+          ))}
+          <button type="button" aria-label="Next reviews" disabled={page === pages - 1} onClick={() => go(page + 1)}>›</button>
+        </nav>
+      )}
+    </div>
+  );
+}
 
 const WEDDING_SPECIAL_DISMISSED_KEY = "beyondstars-wedding-special-dismissed";
 let weddingSpecialShownThisLoad = false;
@@ -1111,22 +1180,7 @@ function Index() {
               <p className="section-note">Real reviews from our Google Business page.</p>
             </div>
 
-            {GOOGLE_REVIEWS.length > 0 && (
-              <div className="reviews-grid reveal">
-                {GOOGLE_REVIEWS.map((r) => (
-                  <figure className="review-card" key={r.name + r.text.slice(0, 12)}>
-                    <div className="review-stars" role="img" aria-label={`${r.rating ?? 5} out of 5 stars`}>
-                      {"★".repeat(r.rating ?? 5)}
-                    </div>
-                    <blockquote>{r.text}</blockquote>
-                    <figcaption>
-                      <b>{r.name}</b>
-                      {r.date && <span>{r.date}</span>}
-                    </figcaption>
-                  </figure>
-                ))}
-              </div>
-            )}
+            <ReviewsSlider />
 
             <div className="reviews-cta reveal">
               <p>
