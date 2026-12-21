@@ -137,7 +137,7 @@ function CaptchaGate({ children }: { children: ReactNode }) {
           style={{
             position: "fixed",
             inset: 0,
-            zIndex: 2147483000,
+            zIndex: 1000000, // must stay below Google’s picture challenge (z-index 2000000000)
             background: "#0b0b12",
             color: "#fff",
             display: "flex",
