@@ -11,7 +11,8 @@ import {
 
 const LOGO_URL = "/assets/beyondstars-logo-gold-2026-oct09.svg";
 const WA_NUMBER = "27672338490";
-const FORMSPREE_URL = "https://formspree.io/f/myewrell";
+const FORMSPREE_URL = "https://formspree.io/f/myewrell";import { loadRecaptcha } from "@/lib/recaptcha";
+
 const SITE_KEY = import.meta.env["VITE_RECAPTCHA_SITE_KEY"] as string | undefined;
 
 export const Route = createFileRoute("/wedding-booking")({
@@ -92,7 +93,6 @@ function WeddingBookingPage() {
   useEffect(() => {
     if (!SITE_KEY) return;
     let cancelled = false;
-    let timer: number | undefined;
     const render = () => {
       const g = getRecaptcha();
       if (cancelled || !g || !captchaBox.current || widgetId.current !== null) return;
@@ -103,22 +103,11 @@ function WeddingBookingPage() {
         "error-callback": () => setCaptchaOk(false),
       });
     };
-    const wait = () => {
-      const g = getRecaptcha();
-      if (g?.ready) g.ready(render);
-      else timer = window.setTimeout(wait, 250);
-    };
-    if (!document.getElementById("recaptcha-script")) {
-      const s = document.createElement("script");
-      s.id = "recaptcha-script";
-      s.src = "https://www.google.com/recaptcha/api.js?render=explicit";
-      s.async = true;
-      document.head.appendChild(s);
-    }
-    wait();
+    loadRecaptcha().then(render, () =>
+      setError("The security check couldn’t load. Please refresh, or contact us directly."),
+    );
     return () => {
       cancelled = true;
-      if (timer) window.clearTimeout(timer);
     };
   }, []);
 
