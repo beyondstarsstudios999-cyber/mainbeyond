@@ -896,6 +896,7 @@ function WeddingSpecialPromotion() {
 function Index() {
   const [navOpen, setNavOpen] = useState(false);
   const [quoteOpen, setQuoteOpen] = useState(false);
+  const packagesRef = useRef<HTMLDialogElement>(null);
   const [quotePreselect, setQuotePreselect] = useState<string[]>([]);
   const openQuote = (preselect: string[] = []) => {
     setQuotePreselect(preselect);
@@ -1010,13 +1011,34 @@ function Index() {
                   Your big day, captured beautifully. Full photography and videography coverage by
                   a two-man camera crew — so not a single moment goes unframed.
                 </p>
-                <a href="#wedding-packages" className="btn btn-gold">
+                <button
+                  type="button"
+                  className="btn btn-gold"
+                  aria-haspopup="dialog"
+                  onClick={() => packagesRef.current?.showModal()}
+                >
                   Book now
-                </a>
+                </button>
               </div>
             </div>
 
-            <div className="wedding-packages reveal" id="wedding-packages">
+            <dialog
+              ref={packagesRef}
+              className="wedding-packages-dialog"
+              aria-label="Wedding packages and prices"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) e.currentTarget.close();
+              }}
+            >
+              <div className="wp-inner">
+              <button
+                type="button"
+                className="wp-close"
+                aria-label="Close wedding packages"
+                onClick={() => packagesRef.current?.close()}
+              >
+                ×
+              </button>
               <span className="kicker">White Wedding — Photography &amp; Videography</span>
               <div className="wp-grid">
                 <div className="wp-card">
@@ -1028,7 +1050,10 @@ function Index() {
                     <li>1 lighting setup</li>
                     <li>Photo &amp; video highlights</li>
                   </ul>
-                  <button className="btn btn-primary" onClick={() => openQuote([WEDDING_PACKAGE_1])}>
+                  <button className="btn btn-primary" onClick={() => {
+                    packagesRef.current?.close();
+                    openQuote([WEDDING_PACKAGE_1]);
+                  }}>
                     Book this package
                   </button>
                 </div>
@@ -1041,7 +1066,10 @@ function Index() {
                     <li>2 lighting setups</li>
                     <li>Full-day photo &amp; video</li>
                   </ul>
-                  <button className="btn btn-primary" onClick={() => openQuote([WEDDING_PACKAGE_2])}>
+                  <button className="btn btn-primary" onClick={() => {
+                    packagesRef.current?.close();
+                    openQuote([WEDDING_PACKAGE_2]);
+                  }}>
                     Book this package
                   </button>
                 </div>
@@ -1050,7 +1078,8 @@ function Index() {
                 Please note: transport to and from your venue is not included in the package price
                 and is quoted separately based on your venue's location.
               </p>
-            </div>
+              </div>
+            </dialog>
           </div>
         </section>
 
