@@ -709,21 +709,27 @@ function WeddingSpecialPromotion() {
   };
 
   useEffect(() => {
-    // Show the offer on every fresh page load, unless the visitor already closed it this session
-    // or it has already appeared during this page view.
+    // Show the offer once the visitor has scrolled past the hero, unless they already closed it
+    // this session or it has already appeared during this page view.
     try {
       if (window.sessionStorage.getItem(WEDDING_SPECIAL_DISMISSED_KEY) === "yes") return;
     } catch {
       // The offer remains available if browser storage is disabled.
     }
     if (weddingSpecialShownThisLoad) return;
-    const timer = window.setTimeout(() => {
+    const hero = document.querySelector(".video-hero");
+    if (!hero) return;
+    const showWhenPast = () => {
+      // 100px allows for the header that covers the top of the screen.
+      if (hero.getBoundingClientRect().bottom > 100) return;
+      window.removeEventListener("scroll", showWhenPast);
       weddingSpecialShownThisLoad = true;
       setVisible(true);
       playPopupSound();
       celebrate();
-    }, 1800);
-    return () => window.clearTimeout(timer);
+    };
+    window.addEventListener("scroll", showWhenPast, { passive: true });
+    return () => window.removeEventListener("scroll", showWhenPast);
   }, []);
 
   const dismissTeaser = () => {
