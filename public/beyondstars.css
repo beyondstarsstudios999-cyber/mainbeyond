@@ -2281,3 +2281,14 @@ html{ scroll-behavior:smooth; }
 .wedding-packages-dialog::backdrop{background:rgba(8,14,28,.75)}
 .wedding-packages-dialog .wp-inner{padding:56px 20px 24px}
 .wp-close{position:absolute;top:10px;right:14px;border:0;background:none;font-size:32px;line-height:1;cursor:pointer;color:inherit}
+/* Centred, compact, side-by-side packages */
+.wedding-packages-dialog{position:fixed;inset:0;margin:auto;height:fit-content;width:min(640px,calc(100vw - 16px))}
+.wedding-packages-dialog .wp-inner{padding:44px 12px 14px;text-align:center}
+.wedding-packages-dialog .wp-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;text-align:left}
+.wedding-packages-dialog .wp-card{padding:14px 10px;gap:10px;border-radius:14px;min-width:0}
+.wedding-packages-dialog .wp-tag{font-size:10px;padding:4px 8px}
+.wedding-packages-dialog .wp-price{font-size:clamp(24px,6vw,40px)}
+.wedding-packages-dialog .wp-list{font-size:13px;gap:4px}
+.wedding-packages-dialog .wp-list li::before{margin-right:5px}
+.wedding-packages-dialog .btn{width:100%;justify-content:center;text-align:center;padding:10px 6px;font-size:12px;margin-top:auto}
+.wedding-packages-dialog .wp-note{font-size:11px;margin-top:10px}
