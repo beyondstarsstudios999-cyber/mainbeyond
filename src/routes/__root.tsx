@@ -9,7 +9,6 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { loadRecaptcha } from "../lib/recaptcha";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -105,12 +104,19 @@ function CaptchaGate({ children }: { children: ReactNode }) {
       }
     };
 
-    loadRecaptcha().then(
-      () => {
-        if (!done) render();
-      },
-      failOpen, // blocked by network / ad blocker / offline
-    );
+    if (w.grecaptcha?.render) {
+      render();
+    } else {
+      w.__recaptchaReady = render;
+      if (!document.getElementById("recaptcha-script")) {
+        const s = document.createElement("script");
+        s.id = "recaptcha-script";
+        s.src = "https://www.google.com/recaptcha/api.js?onload=__recaptchaReady&render=explicit";
+        s.async = true;
+        s.onerror = failOpen; // blocked by network / ad blocker / offline
+        document.head.appendChild(s);
+      }
+    }
 
     return () => {
       done = true;
@@ -137,7 +143,7 @@ function CaptchaGate({ children }: { children: ReactNode }) {
           style={{
             position: "fixed",
             inset: 0,
-            zIndex: 1000000, // must stay below Google’s picture challenge (z-index 2000000000)
+            zIndex: 2147483000,
             background: "#0b0b12",
             color: "#fff",
             display: "flex",
