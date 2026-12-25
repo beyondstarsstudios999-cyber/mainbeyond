@@ -11,22 +11,21 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { loadRecaptcha } from "../lib/recaptcha";
 
 
 const SITE_KEY = import.meta.env["VITE_RECAPTCHA_SITE_KEY"] as string | undefined;
-// reCAPTCHA keys only work on the domains registered for them. The gate is switched on only for
-// these hosts, so preview/staging domains (e.g. *.vercel.app) never get stuck behind a widget
-// that cannot work there. Override with VITE_RECAPTCHA_HOSTS="a.com,b.com" if needed.
+// The check shows on every address by default. To restrict it to certain domains only, set
+// VITE_RECAPTCHA_HOSTS="beyondstars.co.za,www.beyondstars.co.za" in your hosting environment.
 const GATE_HOSTS = (
-  (import.meta.env["VITE_RECAPTCHA_HOSTS"] as string | undefined) ??
-  "beyondstars.co.za,www.beyondstars.co.za"
+  (import.meta.env["VITE_RECAPTCHA_HOSTS"] as string | undefined) ?? ""
 )
   .split(",")
   .map((h) => h.trim().toLowerCase())
   .filter(Boolean);
 const STORAGE_KEY = "bs_captcha_ok";
 const VALID_MS = 24 * 60 * 60 * 1000; // re-check after 24 hours
-const LOAD_TIMEOUT_MS = 8000; // if reCAPTCHA has not appeared by then, let the visitor in
+const LOAD_TIMEOUT_MS = 15000; // if reCAPTCHA has not appeared by then, let the visitor in
 
 type Status = "checking" | "needed" | "ok";
 
@@ -40,7 +39,7 @@ function CaptchaGate({ children }: { children: ReactNode }) {
   // 1. Is the gate enabled on this host, and has this visitor already passed recently?
   useEffect(() => {
     if (!SITE_KEY) return;
-    if (!GATE_HOSTS.includes(window.location.hostname.toLowerCase())) {
+    if (GATE_HOSTS.length && !GATE_HOSTS.includes(window.location.hostname.toLowerCase())) {
       setStatus("ok");
       return;
     }
@@ -97,7 +96,8 @@ function CaptchaGate({ children }: { children: ReactNode }) {
             failOpen();
           },
           "expired-callback": () => w.grecaptcha.reset(),
-          "error-callback": failOpen,
+          "error-callback": () =>
+            setError("The security check had a problem. Please refresh the page and try again."),
         });
       } catch {
         failOpen();
@@ -107,15 +107,8 @@ function CaptchaGate({ children }: { children: ReactNode }) {
     if (w.grecaptcha?.render) {
       render();
     } else {
-      w.__recaptchaReady = render;
-      if (!document.getElementById("recaptcha-script")) {
-        const s = document.createElement("script");
-        s.id = "recaptcha-script";
-        s.src = "https://www.google.com/recaptcha/api.js?onload=__recaptchaReady&render=explicit";
-        s.async = true;
-        s.onerror = failOpen; // blocked by network / ad blocker / offline
-        document.head.appendChild(s);
-      }
+      // Use the same loader as the booking page so they don't overwrite each other.
+      loadRecaptcha().then(render, failOpen);
     }
 
     return () => {
