@@ -186,7 +186,7 @@ export const Route = createFileRoute("/api/booking")({
           `<p><b>What happens next</b></p>
 <ul style="padding-left:20px;margin:0 0 14px"><li>We’ll check availability for your date and contact you on ${esc(phone)} or by email.</li>
 <li>This form is an enquiry and does not secure your date. Your date is secured only after we confirm the <b>R1 500 booking deposit</b>.</li></ul>
-<p><b>Payment schedule</b></p><ul style="padding-left:20px;margin:0 0 14px">${payHtml}<li>Total package price: <b>R6 500</b></li></ul>
+<p><b>Payment schedule</b></p><ul style="padding-left:20px;margin:0 0 14px">${payHtml}<li>Total package price: <b>R8 500</b></li></ul>
 <p><b>Package inclusions</b></p><ul style="padding-left:20px;margin:0 0 14px">${inclHtml}</ul>
 <p style="font-size:13px;color:#5b5c6b">Travel, transport, hospitality and accommodation are excluded if required. Drone filming is subject to weather, venue permission and safe flying conditions. Your reference: <b>${esc(reference)}</b>.</p>`,
         );

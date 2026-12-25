@@ -261,6 +261,7 @@ function WeddingBookingPage() {
         return;
       }
       if (res && res.status !== 503) {
+        resetCaptcha(); // token is single-use
         setError("Sorry, that didn’t send. Please check your details and try again, or use the WhatsApp option below.");
         return;
       }
@@ -309,6 +310,7 @@ function WeddingBookingPage() {
       resetCaptcha();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
+      resetCaptcha();
       setError("Sorry, that didn’t send. Please try again, or use the WhatsApp option below.");
     } finally {
       setBusy("");
