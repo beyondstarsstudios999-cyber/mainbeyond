@@ -72,6 +72,8 @@ export const SERVICES: Service[] = [
       ["Studio Session", "R1 200 /hr"],
       ["Adult Photoshoot", "R1 200 /hr"],
       ["Corporate Portraits", "R5 700 /hr"],
+      ["Umemulo Photo + Video", "R6 500"],
+      ["Matric Dance Photo + Video", "R6 500"],
     ],
     options: [
       "Kids Photoshoot",
@@ -79,6 +81,8 @@ export const SERVICES: Service[] = [
       "Studio Session",
       "Adult Photoshoot",
       "Corporate Portraits",
+      "Umemulo Photo + Video",
+      "Matric Dance Photo + Video",
       "Something else",
     ],
   },
