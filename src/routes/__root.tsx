@@ -14,19 +14,17 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 
 
 const SITE_KEY = import.meta.env["VITE_RECAPTCHA_SITE_KEY"] as string | undefined;
-// reCAPTCHA keys only work on the domains registered for them. The gate is switched on only for
-// these hosts, so preview/staging domains (e.g. *.vercel.app) never get stuck behind a widget
-// that cannot work there. Override with VITE_RECAPTCHA_HOSTS="a.com,b.com" if needed.
+// The check shows on every address by default. To restrict it to certain domains only, set
+// VITE_RECAPTCHA_HOSTS="beyondstars.co.za,www.beyondstars.co.za" in your hosting environment.
 const GATE_HOSTS = (
-  (import.meta.env["VITE_RECAPTCHA_HOSTS"] as string | undefined) ??
-  "beyondstars.co.za,www.beyondstars.co.za"
+  (import.meta.env["VITE_RECAPTCHA_HOSTS"] as string | undefined) ?? ""
 )
   .split(",")
   .map((h) => h.trim().toLowerCase())
   .filter(Boolean);
 const STORAGE_KEY = "bs_captcha_ok";
 const VALID_MS = 24 * 60 * 60 * 1000; // re-check after 24 hours
-const LOAD_TIMEOUT_MS = 8000; // if reCAPTCHA has not appeared by then, let the visitor in
+const LOAD_TIMEOUT_MS = 15000; // if reCAPTCHA has not appeared by then, let the visitor in
 
 type Status = "checking" | "needed" | "ok";
 
@@ -40,7 +38,7 @@ function CaptchaGate({ children }: { children: ReactNode }) {
   // 1. Is the gate enabled on this host, and has this visitor already passed recently?
   useEffect(() => {
     if (!SITE_KEY) return;
-    if (!GATE_HOSTS.includes(window.location.hostname.toLowerCase())) {
+    if (GATE_HOSTS.length && !GATE_HOSTS.includes(window.location.hostname.toLowerCase())) {
       setStatus("ok");
       return;
     }
