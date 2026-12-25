@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FloatingWhatsApp } from "../components/FloatingWhatsApp";
 import { SERVICES, findService } from "../lib/services";
@@ -49,6 +49,12 @@ function ServicePage() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [honey, setHoney] = useState("");
+
+  // An "Apply" button can pre-choose the option, e.g. ?option=Kids%20Photoshoot
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("option");
+    if (wanted && service?.options.includes(wanted)) setOption(wanted);
+  }, [service]);
 
   const captcha = useCaptcha();
 

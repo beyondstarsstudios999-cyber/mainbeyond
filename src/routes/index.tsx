@@ -54,11 +54,11 @@ const Wordmark = () => (
 );
 
 const HERO_SLIDES = [
-  { src: "/assets/slides/campaign-wedding-2026-oct08.webp", thumb: "/assets/slides/campaign-wedding-2026-oct08-thumb.webp", alt: "Affordable wedding photography and videography packages" },
-  { src: "/assets/slides/campaign-umemulo-2026-oct08.webp", thumb: "/assets/slides/campaign-umemulo-2026-oct08-thumb.webp", alt: "Affordable Umemulo photography and videography packages" },
-  { src: "/assets/slides/campaign-graduation-2026-oct08.webp", thumb: "/assets/slides/campaign-graduation-2026-oct08-thumb.webp", alt: "Affordable cap and gown graduation photography packages" },
-  { src: "/assets/slides/campaign-kiddies-2026.webp", thumb: "/assets/slides/campaign-kiddies-2026-thumb.webp", alt: "Affordable kiddies photography packages" },
-  { src: "/assets/slides/campaign-matric-2026-oct08.webp", thumb: "/assets/slides/campaign-matric-2026-oct08-thumb.webp", alt: "Affordable matric dance photography and videography packages" },
+  { src: "/assets/slides/campaign-wedding-2026-oct08.webp", thumb: "/assets/slides/campaign-wedding-2026-oct08-thumb.webp", alt: "Affordable wedding photography and videography packages", apply: "/services/weddings#request" },
+  { src: "/assets/slides/campaign-umemulo-2026-oct08.webp", thumb: "/assets/slides/campaign-umemulo-2026-oct08-thumb.webp", alt: "Affordable Umemulo photography and videography packages", apply: "/services/photography?option=Umemulo%20Photo%20%2B%20Video#request" },
+  { src: "/assets/slides/campaign-graduation-2026-oct08.webp", thumb: "/assets/slides/campaign-graduation-2026-oct08-thumb.webp", alt: "Affordable cap and gown graduation photography packages", apply: "/services/photography?option=Graduation%20Photoshoot#request" },
+  { src: "/assets/slides/campaign-kiddies-2026.webp", thumb: "/assets/slides/campaign-kiddies-2026-thumb.webp", alt: "Affordable kiddies photography packages", apply: "/services/photography?option=Kids%20Photoshoot#request" },
+  { src: "/assets/slides/campaign-matric-2026-oct08.webp", thumb: "/assets/slides/campaign-matric-2026-oct08-thumb.webp", alt: "Affordable matric dance photography and videography packages", apply: "/services/photography?option=Matric%20Dance%20Photo%20%2B%20Video#request" },
 ];
 
 const SLIDE_SOUND_URL = "/assets/sfx/camera-shutter-2026-oct09.mp3";
@@ -207,6 +207,15 @@ function HeroCarousel() {
                 aria-hidden={index !== active}
               >
                 <img src={slide.src} alt={slide.alt} loading="eager" decoding="async" draggable={false} />
+                {index === active && (
+                  <a
+                    href={slide.apply}
+                    className="intro-button intro-button-gold"
+                    style={{ position: "absolute", top: 12, right: 12, zIndex: 2, pointerEvents: "auto" }}
+                  >
+                    Apply
+                  </a>
+                )}
               </div>
             ))}
           </div>
