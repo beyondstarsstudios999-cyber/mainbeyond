@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FloatingWhatsApp } from "../components/FloatingWhatsApp";
 import { SERVICES, findService } from "../lib/services";
+import { useCaptcha } from "../components/useCaptcha";
 
 const LOGO_URL = "/assets/beyondstars-logo-gold-2026-oct09.svg";
 const WA_NUMBER = "27672338490";
@@ -48,6 +49,8 @@ function ServicePage() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [honey, setHoney] = useState("");
+
+  const captcha = useCaptcha();
 
   const header = (
     <header className="site">
@@ -123,6 +126,12 @@ function ServicePage() {
     }
 
     setStatus("sending");
+    const blocked = await captcha.check();
+    if (blocked) {
+      setStatus("idle");
+      setError(blocked);
+      return;
+    }
     try {
       const res = await fetch(FORMSPREE_URL, {
         method: "POST",
@@ -153,11 +162,23 @@ function ServicePage() {
     }
   };
 
-  const sendWhatsApp = () => {
+  const sendWhatsApp = async () => {
     const problem = validate();
     setError(problem);
     if (problem) return;
-    window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(buildMessage())}`, "_blank", "noopener");
+    // Open the tab during the click so pop-up blockers allow it.
+    const win = window.open("", "_blank");
+    const blocked = await captcha.check();
+    if (blocked) {
+      win?.close();
+      setError(blocked);
+      return;
+    }
+    const href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(buildMessage())}`;
+    if (win) {
+      win.opener = null;
+      win.location.href = href;
+    } else window.location.href = href;
   };
 
   const others = SERVICES.filter((s) => s.slug !== service.slug);
@@ -271,6 +292,8 @@ function ServicePage() {
                 aria-hidden="true"
                 className="svc-honey"
               />
+
+              {captcha.box}
 
               {error ? (
                 <p className="svc-error svc-full" role="alert">

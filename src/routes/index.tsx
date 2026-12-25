@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { SocialLinks } from "../components/SocialLinks";
 import { ServicesMarquee } from "../components/ServicesMarquee";
 import { FloatingWhatsApp } from "../components/FloatingWhatsApp";
+import { useCaptcha } from "../components/useCaptcha";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { AnimationItem } from "lottie-web";
@@ -492,6 +493,16 @@ function QuoteModal({ onClose, preselect }: { onClose: () => void; preselect?: s
     `Hi BeyondStars Studios,\n\nI'd like a quotation for:\n\n${summary || "(services)"}\n\nEstimated total: ${formatR(total)}\n\nThanks!`,
   );
 
+  const captcha = useCaptcha();
+  const [captchaError, setCaptchaError] = useState("");
+  const sendEmail = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    const href = e.currentTarget.href;
+    const blocked = await captcha.check();
+    setCaptchaError(blocked);
+    if (!blocked) window.location.href = href;
+  };
+
   return (
     <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="Get a quotation">
       <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -534,8 +545,15 @@ function QuoteModal({ onClose, preselect }: { onClose: () => void; preselect?: s
             ? "Transport is quoted separately. Final quote confirmed by email."
             : "Hourly rates are billed per hour booked — final quote confirmed by email."}
         </p>
+        {captcha.box}
+        {captchaError && (
+          <p className="quote-note" role="alert" style={{ color: "#b3261e" }}>
+            {captchaError}
+          </p>
+        )}
         <a
           className="btn btn-primary"
+          onClick={sendEmail}
           href={`mailto:${EMAIL}?subject=${encodeURIComponent("Quotation request — BeyondStars Studios")}&body=${mailBody}`}
         >
           Email this quote request

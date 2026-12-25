@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FloatingWhatsApp } from "../components/FloatingWhatsApp";
 import { SocialLinks } from "../components/SocialLinks";
+import { useCaptcha } from "../components/useCaptcha";
 
 const LOGO_URL = "/assets/beyondstars-logo-gold-2026-oct09.svg";
 const PHONE = "067 233 8490";
@@ -48,6 +49,8 @@ function ContactPage() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
 
+  const captcha = useCaptcha();
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (status === "sending") return;
@@ -59,6 +62,12 @@ function ContactPage() {
     setError("");
     if (honey) return setStatus("sent");
     setStatus("sending");
+    const blocked = await captcha.check();
+    if (blocked) {
+      setStatus("idle");
+      setError(blocked);
+      return;
+    }
     try {
       const res = await fetch(FORMSPREE_URL, {
         method: "POST",
@@ -178,6 +187,7 @@ function ContactPage() {
                   aria-hidden="true"
                   className="svc-honey"
                 />
+                {captcha.box}
                 {error && (
                   <p className="svc-error" role="alert">
                     {error}
