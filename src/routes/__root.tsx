@@ -11,6 +11,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { loadRecaptcha } from "../lib/recaptcha";
 
 
 const SITE_KEY = import.meta.env["VITE_RECAPTCHA_SITE_KEY"] as string | undefined;
@@ -95,7 +96,8 @@ function CaptchaGate({ children }: { children: ReactNode }) {
             failOpen();
           },
           "expired-callback": () => w.grecaptcha.reset(),
-          "error-callback": failOpen,
+          "error-callback": () =>
+            setError("The security check had a problem. Please refresh the page and try again."),
         });
       } catch {
         failOpen();
@@ -105,15 +107,8 @@ function CaptchaGate({ children }: { children: ReactNode }) {
     if (w.grecaptcha?.render) {
       render();
     } else {
-      w.__recaptchaReady = render;
-      if (!document.getElementById("recaptcha-script")) {
-        const s = document.createElement("script");
-        s.id = "recaptcha-script";
-        s.src = "https://www.google.com/recaptcha/api.js?onload=__recaptchaReady&render=explicit";
-        s.async = true;
-        s.onerror = failOpen; // blocked by network / ad blocker / offline
-        document.head.appendChild(s);
-      }
+      // Use the same loader as the booking page so they don't overwrite each other.
+      loadRecaptcha().then(render, failOpen);
     }
 
     return () => {
