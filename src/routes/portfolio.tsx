@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FloatingWhatsApp } from "../components/FloatingWhatsApp";
-import lobolaCelebration from "../assets/portfolio/lobola-celebration-2025.mp4.asset.json";
 
 export const Route = createFileRoute("/portfolio")({
   head: () => ({
@@ -92,8 +91,8 @@ const SQUARE_VIDEOS: PortfolioVideo[] = [
   },
   {
     title: "Lobola Celebration 2025",
-    src: lobolaCelebration.url,
-    poster: "/assets/portfolio/lobola-celebration-2025.jpg",
+    src: "/assets/portfolio/lobola-celebration-2025.mp4",
+    poster: "/assets/portfolio/lobola-celebration-2025-poster.jpg",
   },
 ];
 
