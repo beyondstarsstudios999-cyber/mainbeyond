@@ -14,9 +14,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { loadRecaptcha } from "../lib/recaptcha";
 
 
-// Entry check switched off because the reCAPTCHA box kept loading and locked visitors out.
-// To turn it back on, replace "undefined" with: import.meta.env["VITE_RECAPTCHA_SITE_KEY"]
-const SITE_KEY = undefined as string | undefined;
+const SITE_KEY = import.meta.env["VITE_RECAPTCHA_SITE_KEY"] as string | undefined;
 // The check shows on every address by default. To restrict it to certain domains only, set
 // VITE_RECAPTCHA_HOSTS="beyondstars.co.za,www.beyondstars.co.za" in your hosting environment.
 const GATE_HOSTS = (
@@ -139,7 +137,7 @@ function CaptchaGate({ children }: { children: ReactNode }) {
           style={{
             position: "fixed",
             inset: 0,
-            zIndex: 2147483000,
+            zIndex: 1000000, // must stay below Google's picture challenge (2000000000)
             background: "#0b0b12",
             color: "#fff",
             display: "flex",
