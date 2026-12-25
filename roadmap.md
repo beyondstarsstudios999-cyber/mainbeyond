@@ -10,3 +10,4 @@
 - [ ] Enable and verify the separate booking reCAPTCHA before email or WhatsApp (blocked: the reCAPTCHA site and secret keys are not configured in the preview environment).
 - [x] Add a customer share button to the wedding-special booking form and verify link sharing on desktop and phone.
 - [x] Split the long general quotation choices into labeled groups with a thin divider in the existing popup.
+- [ ] Replace the old Lobola Celebration 2025 JPG portfolio entry with the new MP4 and commit the update for Git sync.
