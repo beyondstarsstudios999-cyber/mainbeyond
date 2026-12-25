@@ -81,6 +81,7 @@ function CaptchaGate({ children }: { children: ReactNode }) {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ token }),
+                signal: AbortSignal.timeout(6000), // don't keep visitors waiting on a slow server
               });
               // 403 = Google rejected the token. Anything else (including a server that is
               // missing its secret key) must not lock people out of the site.
