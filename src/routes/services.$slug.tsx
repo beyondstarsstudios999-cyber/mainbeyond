@@ -8,6 +8,26 @@ const LOGO_URL = "/assets/beyondstars-logo-gold-2026-oct09.svg";
 const WA_NUMBER = "27672338490";
 const FORMSPREE_URL = "https://formspree.io/f/myewrell";
 
+// What a visitor sees after pressing "Book now" on one of these.
+const DETAILS: Record<string, { intro: string; includes: string[] }> = {
+  "Umemulo Photo + Video": {
+    intro: "Photography and videography for your Umemulo celebration.",
+    includes: ["Photo and video coverage", "Edited, high-resolution images", "Colour grading, sound and final export"],
+  },
+  "Matric Dance Photo + Video": {
+    intro: "Photography and videography for your matric dance.",
+    includes: ["Photo and video coverage", "Edited, high-resolution images", "Colour grading, sound and final export"],
+  },
+  "Graduation Photoshoot": {
+    intro: "Cap and gown photos for your graduation.",
+    includes: ["Graduation photoshoot", "Edited, high-resolution images"],
+  },
+  "Kids Photoshoot": {
+    intro: "A photoshoot for your little one.",
+    includes: ["Kids photoshoot", "Edited, high-resolution images"],
+  },
+};
+
 export const Route = createFileRoute("/services/$slug")({
   head: ({ params }) => {
     const s = findService(params.slug);
@@ -49,11 +69,18 @@ function ServicePage() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [honey, setHoney] = useState("");
+  const [picked, setPicked] = useState("");
+  const [only, setOnly] = useState(false);
 
   // An "Apply" button can pre-choose the option, e.g. ?option=Kids%20Photoshoot
   useEffect(() => {
-    const wanted = new URLSearchParams(window.location.search).get("option");
-    if (wanted && service?.options.includes(wanted)) setOption(wanted);
+    const query = new URLSearchParams(window.location.search);
+    const wanted = query.get("option");
+    const found = wanted && service?.options.includes(wanted) ? wanted : "";
+    if (found) setOption(found);
+    // Coming from a "Book now" button: show that service only.
+    setPicked(found);
+    setOnly(Boolean(found) || query.has("only"));
   }, [service]);
 
   const captcha = useCaptcha();
@@ -159,7 +186,7 @@ function ServicePage() {
       setName("");
       setPhone("");
       setEmail("");
-      setOption("");
+      setOption(picked);
       setDate("");
       setDetails("");
     } catch {
@@ -188,6 +215,9 @@ function ServicePage() {
   };
 
   const others = SERVICES.filter((s) => s.slug !== service.slug);
+  const title = picked || service.title;
+  const pickedDetails = DETAILS[picked];
+  const prices = picked ? service.prices.filter(([label]) => label === picked) : service.prices;
 
   return (
     <>
@@ -197,8 +227,8 @@ function ServicePage() {
         <section className="svc-hero">
           <div className="wrap">
             <span className="kicker">{service.kicker}</span>
-            <h1 className="svc-title">{service.title}</h1>
-            <p className="svc-tagline">{service.tagline}</p>
+            <h1 className="svc-title">{title}</h1>
+            {picked ? null : <p className="svc-tagline">{service.tagline}</p>}
             <div className="svc-hero-actions">
               <a href="#request" className="intro-button intro-button-gold">
                 Request this service
@@ -214,9 +244,9 @@ function ServicePage() {
           <div className="wrap svc-two-col">
             <div>
               <h2 className="svc-h2">What you get</h2>
-              <p className="svc-intro">{service.intro}</p>
+              <p className="svc-intro">{pickedDetails ? pickedDetails.intro : service.intro}</p>
               <ul className="svc-list">
-                {service.includes.map((i) => (
+                {(pickedDetails ? pickedDetails.includes : service.includes).map((i) => (
                   <li key={i}>{i}</li>
                 ))}
               </ul>
@@ -224,7 +254,7 @@ function ServicePage() {
             <div className="svc-price-card">
               <h2 className="svc-h2 svc-h2-sm">Pricing</h2>
               <ul className="svc-prices">
-                {service.prices.map(([label, price]) => (
+                {prices.map(([label, price]) => (
                   <li key={label}>
                     <span>{label}</span>
                     <b>{price}</b>
@@ -238,7 +268,7 @@ function ServicePage() {
 
         <section className="svc-section svc-form-section" id="request">
           <div className="wrap svc-form-wrap">
-            <h2 className="svc-h2">Request {service.title}</h2>
+            <h2 className="svc-h2">Request {title}</h2>
             <p className="svc-intro">
               Fill in your details and send your request. We’ll come back to you with a quotation, usually within a day.
             </p>
@@ -263,7 +293,7 @@ function ServicePage() {
                 <span>Email (optional)</span>
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
               </label>
-              <label>
+              <label style={picked ? { display: "none" } : undefined}>
                 <span>What do you need?</span>
                 <select value={option} onChange={(e) => setOption(e.target.value)}>
                   <option value="">Choose an option</option>
@@ -328,18 +358,20 @@ function ServicePage() {
           </div>
         </section>
 
-        <section className="svc-section svc-others">
-          <div className="wrap">
-            <h2 className="svc-h2 svc-h2-sm">More services</h2>
-            <div className="svc-others-grid">
-              {others.map((s) => (
-                <Link key={s.slug} to="/services/$slug" params={{ slug: s.slug }} className="svc-other">
-                  {s.title}
-                </Link>
-              ))}
+        {only ? null : (
+          <section className="svc-section svc-others">
+            <div className="wrap">
+              <h2 className="svc-h2 svc-h2-sm">More services</h2>
+              <div className="svc-others-grid">
+                {others.map((s) => (
+                  <Link key={s.slug} to="/services/$slug" params={{ slug: s.slug }} className="svc-other">
+                    {s.title}
+                  </Link>
+                ))}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
       </main>
 
       <footer>
