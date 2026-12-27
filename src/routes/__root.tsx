@@ -11,116 +11,78 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { loadRecaptcha } from "../lib/recaptcha";
 
 
-const SITE_KEY = import.meta.env["VITE_RECAPTCHA_SITE_KEY"] as string | undefined;
-// The check shows on every address by default. To restrict it to certain domains only, set
-// VITE_RECAPTCHA_HOSTS="beyondstars.co.za,www.beyondstars.co.za" in your hosting environment.
-const GATE_HOSTS = (
-  (import.meta.env["VITE_RECAPTCHA_HOSTS"] as string | undefined) ?? ""
-)
-  .split(",")
-  .map((h) => h.trim().toLowerCase())
-  .filter(Boolean);
+const SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY as string | undefined;
 const STORAGE_KEY = "bs_captcha_ok";
 const VALID_MS = 24 * 60 * 60 * 1000; // re-check after 24 hours
-const LOAD_TIMEOUT_MS = 15000; // if reCAPTCHA has not appeared by then, let the visitor in
 
 type Status = "checking" | "needed" | "ok";
 
 function CaptchaGate({ children }: { children: ReactNode }) {
-  // Server + first client render are identical ("checking", nothing covering the page),
-  // so there is no hydration mismatch and no blank screen if JavaScript is slow.
+  // Server + first client render are identical ("checking"), so no hydration mismatch.
   const [status, setStatus] = useState<Status>(SITE_KEY ? "checking" : "ok");
   const [error, setError] = useState("");
   const boxRef = useRef<HTMLDivElement>(null);
 
-  // 1. Is the gate enabled on this host, and has this visitor already passed recently?
+  // 1. Has this visitor already passed recently?
   useEffect(() => {
     if (!SITE_KEY) return;
-    if (GATE_HOSTS.length && !GATE_HOSTS.includes(window.location.hostname.toLowerCase())) {
-      setStatus("ok");
-      return;
-    }
     try {
       const t = Number(localStorage.getItem(STORAGE_KEY));
-      if (t && Date.now() - t < VALID_MS) {
-        setStatus("ok");
-        return;
-      }
+      if (t && Date.now() - t < VALID_MS) return setStatus("ok");
     } catch {}
     setStatus("needed");
   }, []);
 
-  // 2. Load reCAPTCHA and render the checkbox when needed. Any technical failure lets the visitor in.
+  // 2. Load reCAPTCHA and render the checkbox when needed.
   useEffect(() => {
     if (status !== "needed" || !SITE_KEY) return;
     const w = window as any;
-    let done = false;
-    const failOpen = () => {
-      if (!done) {
-        done = true;
-        setStatus("ok");
-      }
-    };
-    const timer = window.setTimeout(() => {
-      if (!w.grecaptcha?.render) failOpen();
-    }, LOAD_TIMEOUT_MS);
 
     const render = () => {
-      window.clearTimeout(timer);
       if (!boxRef.current || boxRef.current.childElementCount) return;
-      try {
-        w.grecaptcha.render(boxRef.current, {
-          sitekey: SITE_KEY,
-          callback: async (token: string) => {
-            setError("");
-            try {
-              const r = await fetch("/api/verify-recaptcha", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ token }),
-                signal: AbortSignal.timeout(6000), // don't keep visitors waiting on a slow server
-              });
-              // 403 = Google rejected the token. Anything else (including a server that is
-              // missing its secret key) must not lock people out of the site.
-              if (r.status === 403) {
-                setError("Verification failed. Please try again.");
-                w.grecaptcha.reset();
-                return;
-              }
-            } catch {}
+      w.grecaptcha.render(boxRef.current, {
+        sitekey: SITE_KEY,
+        callback: async (token: string) => {
+          setError("");
+          try {
+            const r = await fetch("/api/verify-recaptcha", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ token }),
+            });
+            if (!r.ok) throw new Error();
             try {
               localStorage.setItem(STORAGE_KEY, String(Date.now()));
             } catch {}
-            failOpen();
-          },
-          "expired-callback": () => w.grecaptcha.reset(),
-          "error-callback": () =>
-            setError("The security check had a problem. Please refresh the page and try again."),
-        });
-      } catch {
-        failOpen();
-      }
+            setStatus("ok");
+          } catch {
+            setError("Verification failed. Please try again.");
+            w.grecaptcha.reset();
+          }
+        },
+        "expired-callback": () => w.grecaptcha.reset(),
+      });
     };
 
     if (w.grecaptcha?.render) {
       render();
-    } else {
-      // Use the same loader as the booking page so they don't overwrite each other.
-      loadRecaptcha().then(render, failOpen);
+      return;
     }
-
-    return () => {
-      done = true;
-      window.clearTimeout(timer);
-    };
+    w.__recaptchaReady = render;
+    if (!document.getElementById("recaptcha-script")) {
+      const s = document.createElement("script");
+      s.id = "recaptcha-script";
+      s.src = "https://www.google.com/recaptcha/api.js?onload=__recaptchaReady&render=explicit";
+      s.async = true;
+      document.head.appendChild(s);
+    }
   }, [status]);
 
-  // Lock scrolling only while the check is actually on screen.
+  // Lock scrolling while the gate is up.
   useEffect(() => {
-    document.body.style.overflow = status === "needed" ? "hidden" : "";
+    document.body.style.overflow = status === "ok" ? "" : "hidden";
     return () => {
       document.body.style.overflow = "";
     };
@@ -129,7 +91,7 @@ function CaptchaGate({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
-      {status === "needed" && (
+      {status !== "ok" && (
         <div
           role="dialog"
           aria-modal="true"
@@ -137,7 +99,7 @@ function CaptchaGate({ children }: { children: ReactNode }) {
           style={{
             position: "fixed",
             inset: 0,
-            zIndex: 1000000, // must stay below Google's picture challenge (2000000000)
+            zIndex: 2147483000,
             background: "#0b0b12",
             color: "#fff",
             display: "flex",
@@ -146,23 +108,25 @@ function CaptchaGate({ children }: { children: ReactNode }) {
             padding: 16,
           }}
         >
-          <div style={{ textAlign: "center", maxWidth: 360 }}>
-            <img
-              src="/assets/beyondstars-logo-gold-2026-oct09.svg"
-              alt="BeyondStars Studios"
-              style={{ height: 64, margin: "0 auto 20px" }}
-            />
-            <h1 style={{ fontSize: 20, fontWeight: 600, marginBottom: 8 }}>
-              Quick check before you enter
-            </h1>
-            <p style={{ fontSize: 14, opacity: 0.75, marginBottom: 20 }}>
-              Please confirm you’re human to continue to BeyondStars Studios.
-            </p>
-            <div style={{ display: "flex", justifyContent: "center" }}>
-              <div ref={boxRef} />
+          {status === "needed" && (
+            <div style={{ textAlign: "center", maxWidth: 360 }}>
+              <img
+                src="/assets/beyondstars-logo-gold-2026-oct09.svg"
+                alt="BeyondStars Studios"
+                style={{ height: 64, margin: "0 auto 20px" }}
+              />
+              <h1 style={{ fontSize: 20, fontWeight: 600, marginBottom: 8 }}>
+                Quick check before you enter
+              </h1>
+              <p style={{ fontSize: 14, opacity: 0.75, marginBottom: 20 }}>
+                Please confirm you’re human to continue to BeyondStars Studios.
+              </p>
+              <div style={{ display: "flex", justifyContent: "center" }}>
+                <div ref={boxRef} />
+              </div>
+              {error && <p style={{ color: "#ff8a8a", fontSize: 13, marginTop: 12 }}>{error}</p>}
             </div>
-            {error && <p style={{ color: "#ff8a8a", fontSize: 13, marginTop: 12 }}>{error}</p>}
-          </div>
+          )}
         </div>
       )}
     </>
@@ -271,50 +235,14 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
-        {/* Google Tag Manager */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-NKW5W625');`,
-          }}
-        />
         <HeadContent />
       </head>
       <body>
-        {/* Google Tag Manager (noscript) */}
-        <noscript>
-          <iframe
-            src="https://www.googletagmanager.com/ns.html?id=GTM-NKW5W625"
-            height="0"
-            width="0"
-            style={{ display: "none", visibility: "hidden" }}
-            title="Google Tag Manager"
-          />
-        </noscript>
         {children}
         <Scripts />
       </body>
     </html>
   );
-}
-
-// Common Ninja cookie banner. The script is added after React has mounted, so the
-// widget can fill its <div> without causing a hydration mismatch.
-const COOKIE_SDK = "https://cdn.commoninja.com/sdk/latest/commonninja.js";
-
-function CookieBanner() {
-  useEffect(() => {
-    if (document.querySelector(`script[src="${COOKIE_SDK}"]`)) return;
-    const script = document.createElement("script");
-    script.src = COOKIE_SDK;
-    script.defer = true;
-    document.body.appendChild(script);
-  }, []);
-
-  return <div className="commonninja_component pid-8bdca4d0-85d9-4637-b4f8-2bf170c9ac6c" />;
 }
 
 function RootComponent() {
@@ -326,7 +254,6 @@ function RootComponent() {
       <CaptchaGate>
         <Outlet />
       </CaptchaGate>
-      <CookieBanner />
     </QueryClientProvider>
   );
 }
