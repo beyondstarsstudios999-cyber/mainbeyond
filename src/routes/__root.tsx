@@ -99,7 +99,7 @@ function CaptchaGate({ children }: { children: ReactNode }) {
           style={{
             position: "fixed",
             inset: 0,
-            zIndex: 2147483000,
+            zIndex: 1000000, // must stay below Google's picture puzzle
             background: "#0b0b12",
             color: "#fff",
             display: "flex",
@@ -235,14 +235,50 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
+        {/* Google Tag Manager */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-NKW5W625');`,
+          }}
+        />
         <HeadContent />
       </head>
       <body>
+        {/* Google Tag Manager (noscript) */}
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-NKW5W625"
+            height="0"
+            width="0"
+            style={{ display: "none", visibility: "hidden" }}
+            title="Google Tag Manager"
+          />
+        </noscript>
         {children}
         <Scripts />
       </body>
     </html>
   );
+}
+
+// Common Ninja cookie banner. The script is added after React has mounted, so the
+// widget can fill its <div> without causing a hydration mismatch.
+const COOKIE_SDK = "https://cdn.commoninja.com/sdk/latest/commonninja.js";
+
+function CookieBanner() {
+  useEffect(() => {
+    if (document.querySelector(`script[src="${COOKIE_SDK}"]`)) return;
+    const script = document.createElement("script");
+    script.src = COOKIE_SDK;
+    script.defer = true;
+    document.body.appendChild(script);
+  }, []);
+
+  return <div className="commonninja_component pid-8bdca4d0-85d9-4637-b4f8-2bf170c9ac6c" />;
 }
 
 function RootComponent() {
@@ -254,6 +290,7 @@ function RootComponent() {
       <CaptchaGate>
         <Outlet />
       </CaptchaGate>
+      <CookieBanner />
     </QueryClientProvider>
   );
 }
