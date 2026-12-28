@@ -10,6 +10,7 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { CookieNotice } from "../components/CookieNotice";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 
@@ -265,22 +266,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   );
 }
 
-// Common Ninja cookie banner. The script is added after React has mounted, so the
-// widget can fill its <div> without causing a hydration mismatch.
-const COOKIE_SDK = "https://cdn.commoninja.com/sdk/latest/commonninja.js";
-
-function CookieBanner() {
-  useEffect(() => {
-    if (document.querySelector(`script[src="${COOKIE_SDK}"]`)) return;
-    const script = document.createElement("script");
-    script.src = COOKIE_SDK;
-    script.defer = true;
-    document.body.appendChild(script);
-  }, []);
-
-  return <div className="commonninja_component pid-8bdca4d0-85d9-4637-b4f8-2bf170c9ac6c" />;
-}
-
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -290,7 +275,7 @@ function RootComponent() {
       <CaptchaGate>
         <Outlet />
       </CaptchaGate>
-      <CookieBanner />
+      <CookieNotice />
     </QueryClientProvider>
   );
 }
