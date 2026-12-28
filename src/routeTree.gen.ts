@@ -15,6 +15,7 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DesignRouteImport } from './routes/design'
 import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as PortfolioRouteImport } from './routes/portfolio'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WeddingBookingRouteImport } from './routes/wedding-booking'
 import { Route as ApiBookingRouteImport } from './routes/api.booking'
@@ -51,6 +52,11 @@ const PortfolioRoute = PortfolioRouteImport.update({
   path: '/portfolio',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -84,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/design': typeof DesignRoute
   '/gallery': typeof GalleryRoute
   '/portfolio': typeof PortfolioRoute
+  '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/wedding-booking': typeof WeddingBookingRoute
   '/api/booking': typeof ApiBookingRoute
@@ -97,6 +104,7 @@ export interface FileRoutesByTo {
   '/design': typeof DesignRoute
   '/gallery': typeof GalleryRoute
   '/portfolio': typeof PortfolioRoute
+  '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/wedding-booking': typeof WeddingBookingRoute
   '/api/booking': typeof ApiBookingRoute
@@ -111,6 +119,7 @@ export interface FileRoutesById {
   '/design': typeof DesignRoute
   '/gallery': typeof GalleryRoute
   '/portfolio': typeof PortfolioRoute
+  '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/wedding-booking': typeof WeddingBookingRoute
   '/api/booking': typeof ApiBookingRoute
@@ -126,6 +135,7 @@ export interface FileRouteTypes {
     | '/design'
     | '/gallery'
     | '/portfolio'
+    | '/privacy'
     | '/sitemap.xml'
     | '/wedding-booking'
     | '/api/booking'
@@ -139,6 +149,7 @@ export interface FileRouteTypes {
     | '/design'
     | '/gallery'
     | '/portfolio'
+    | '/privacy'
     | '/sitemap.xml'
     | '/wedding-booking'
     | '/api/booking'
@@ -152,6 +163,7 @@ export interface FileRouteTypes {
     | '/design'
     | '/gallery'
     | '/portfolio'
+    | '/privacy'
     | '/sitemap.xml'
     | '/wedding-booking'
     | '/api/booking'
@@ -166,6 +178,7 @@ export interface RootRouteChildren {
   DesignRoute: typeof DesignRoute
   GalleryRoute: typeof GalleryRoute
   PortfolioRoute: typeof PortfolioRoute
+  PrivacyRoute: typeof PrivacyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WeddingBookingRoute: typeof WeddingBookingRoute
   ApiBookingRoute: typeof ApiBookingRoute
@@ -217,6 +230,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PortfolioRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -262,6 +282,7 @@ const rootRouteChildren: RootRouteChildren = {
   DesignRoute: DesignRoute,
   GalleryRoute: GalleryRoute,
   PortfolioRoute: PortfolioRoute,
+  PrivacyRoute: PrivacyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WeddingBookingRoute: WeddingBookingRoute,
   ApiBookingRoute: ApiBookingRoute,
