@@ -19,6 +19,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WeddingBookingRouteImport } from './routes/wedding-booking'
 import { Route as ApiBookingRouteImport } from './routes/api.booking'
+import { Route as ApiQuoteRouteImport } from './routes/api.quote'
 import { Route as ApiVerifyRecaptchaRouteImport } from './routes/api.verify-recaptcha'
 import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
 
@@ -72,6 +73,11 @@ const ApiBookingRoute = ApiBookingRouteImport.update({
   path: '/api/booking',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiQuoteRoute = ApiQuoteRouteImport.update({
+  id: '/api/quote',
+  path: '/api/quote',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiVerifyRecaptchaRoute = ApiVerifyRecaptchaRouteImport.update({
   id: '/api/verify-recaptcha',
   path: '/api/verify-recaptcha',
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/wedding-booking': typeof WeddingBookingRoute
   '/api/booking': typeof ApiBookingRoute
+  '/api/quote': typeof ApiQuoteRoute
   '/api/verify-recaptcha': typeof ApiVerifyRecaptchaRoute
   '/services/$slug': typeof ServicesSlugRoute
 }
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/wedding-booking': typeof WeddingBookingRoute
   '/api/booking': typeof ApiBookingRoute
+  '/api/quote': typeof ApiQuoteRoute
   '/api/verify-recaptcha': typeof ApiVerifyRecaptchaRoute
   '/services/$slug': typeof ServicesSlugRoute
 }
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/wedding-booking': typeof WeddingBookingRoute
   '/api/booking': typeof ApiBookingRoute
+  '/api/quote': typeof ApiQuoteRoute
   '/api/verify-recaptcha': typeof ApiVerifyRecaptchaRoute
   '/services/$slug': typeof ServicesSlugRoute
 }
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/wedding-booking'
     | '/api/booking'
+    | '/api/quote'
     | '/api/verify-recaptcha'
     | '/services/$slug'
   fileRoutesByTo: FileRoutesByTo
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/wedding-booking'
     | '/api/booking'
+    | '/api/quote'
     | '/api/verify-recaptcha'
     | '/services/$slug'
   id:
@@ -167,6 +178,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/wedding-booking'
     | '/api/booking'
+    | '/api/quote'
     | '/api/verify-recaptcha'
     | '/services/$slug'
   fileRoutesById: FileRoutesById
@@ -182,6 +194,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WeddingBookingRoute: typeof WeddingBookingRoute
   ApiBookingRoute: typeof ApiBookingRoute
+  ApiQuoteRoute: typeof ApiQuoteRoute
   ApiVerifyRecaptchaRoute: typeof ApiVerifyRecaptchaRoute
   ServicesSlugRoute: typeof ServicesSlugRoute
 }
@@ -258,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBookingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/quote': {
+      id: '/api/quote'
+      path: '/api/quote'
+      fullPath: '/api/quote'
+      preLoaderRoute: typeof ApiQuoteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/verify-recaptcha': {
       id: '/api/verify-recaptcha'
       path: '/api/verify-recaptcha'
@@ -286,6 +306,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WeddingBookingRoute: WeddingBookingRoute,
   ApiBookingRoute: ApiBookingRoute,
+  ApiQuoteRoute: ApiQuoteRoute,
   ApiVerifyRecaptchaRoute: ApiVerifyRecaptchaRoute,
   ServicesSlugRoute: ServicesSlugRoute,
 }
