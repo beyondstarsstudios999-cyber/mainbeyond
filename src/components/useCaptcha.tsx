@@ -43,7 +43,19 @@ export function useCaptcha() {
     }
   };
 
+  // For forms whose server verifies the token itself. null = the box isn't ticked yet.
+  const take = (): string | null => {
+    if (!SITE_KEY) return "";
+    const id = widgetId.current;
+    const token: string = id === null ? "" : (window as any).grecaptcha.getResponse(id);
+    return token || null;
+  };
+
+  const reset = () => {
+    if (widgetId.current !== null) (window as any).grecaptcha.reset(widgetId.current);
+  };
+
   const box = SITE_KEY ? <div ref={mount} style={{ minHeight: 78, gridColumn: "1 / -1" }} /> : null;
 
-  return { box, check };
+  return { box, check, take, reset };
 }

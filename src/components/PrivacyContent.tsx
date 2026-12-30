@@ -12,7 +12,7 @@ export function PrivacyContent() {
         <p>
           When you use a request form, email us or message us on WhatsApp, we receive the details you
           provide, and use them to reply and to prepare your quotation or booking. Website forms are
-          delivered through Formspree, and booking emails may be sent through Resend. WhatsApp messages are handled by WhatsApp.
+          emailed through Resend, with Formspree as a backup. WhatsApp messages are handled by WhatsApp.
         </p>
 
         <h2 style={heading}>Cookies and browser storage</h2>
