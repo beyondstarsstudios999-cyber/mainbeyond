@@ -3,13 +3,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { FloatingWhatsApp } from "../components/FloatingWhatsApp";
 import { SocialLinks } from "../components/SocialLinks";
 import { useCaptcha } from "../components/useCaptcha";
+import { sendQuote } from "../lib/send-quote";
 
 const LOGO_URL = "/assets/beyondstars-logo-gold-2026-oct09.svg";
 const PHONE = "067 233 8490";
 const PHONE_TEL = "+27672338490";
 const WA_NUMBER = "27672338490";
 const EMAIL = "hilton@beyondstars.co.za";
-const FORMSPREE_URL = "https://formspree.io/f/myewrell";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -46,6 +46,8 @@ function ContactPage() {
   const [topic, setTopic] = useState("");
   const [message, setMessage] = useState("");
   const [honey, setHoney] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+  const [waLink, setWaLink] = useState("");
   const [error, setError] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
 
@@ -62,37 +64,46 @@ function ContactPage() {
     setError("");
     if (honey) return setStatus("sent");
     setStatus("sending");
-    const blocked = await captcha.check();
-    if (blocked) {
+    const token = captcha.take();
+    if (token === null) {
       setStatus("idle");
-      setError(blocked);
+      setError("Please tick “I’m not a robot” before sending.");
       return;
     }
-    try {
-      const res = await fetch(FORMSPREE_URL, {
-        method: "POST",
-        headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({
-          _subject: `Website message — ${name.trim()}${topic ? ` (${topic})` : ""}`,
-          form: "Contact page",
-          name: name.trim(),
-          phone: phone.trim(),
-          email: email.trim(),
-          topic: topic || "Not specified",
-          message: message.trim(),
-        }),
-      });
-      if (!res.ok) throw new Error("failed");
-      setStatus("sent");
-      setName("");
-      setPhone("");
-      setEmail("");
-      setTopic("");
-      setMessage("");
-    } catch {
+    // Opened during the click so pop-up blockers allow it; closed again if WhatsApp was sent automatically.
+    const href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(["Hi BeyondStars Studios,", `Name: ${name.trim()}`, phone.trim() && `Phone: ${phone.trim()}`, email.trim() && `Email: ${email.trim()}`, topic && `Topic: ${topic}`, message.trim()].filter(Boolean).join("\n"))}`;
+    const win = window.open("", "_blank");
+    const result = await sendQuote(
+      {
+        subject: "Website message",
+        name: name.trim(),
+        phone: phone.trim(),
+        email: email.trim(),
+        service: topic,
+        message: message.trim(),
+      },
+      token,
+    );
+    captcha.reset(); // each tick can only be used once
+    if (!result.ok) {
+      win?.close();
       setStatus("idle");
-      setError("Sorry, that didn’t send. Please try again, or message us on WhatsApp.");
+      setError(result.captcha ? "The “I’m not a robot” check didn’t pass. Please tick it again." : "Sorry, that didn’t send. Please try again, or message us on WhatsApp.");
+      return;
     }
+    setConfirmed(result.confirmed);
+    if (result.whatsapp) win?.close();
+    else if (win) {
+      win.opener = null;
+      win.location.href = href;
+    }
+    setWaLink(result.whatsapp ? "" : href);
+    setStatus("sent");
+    setName("");
+    setPhone("");
+    setEmail("");
+    setTopic("");
+    setMessage("");
   };
 
   return (
@@ -196,6 +207,16 @@ function ContactPage() {
                 {status === "sent" && (
                   <p className="svc-sent" role="status">
                     Thank you, your message has been sent. We’ll get back to you soon.
+                    {confirmed ? " We’ve emailed you a confirmation." : ""}
+                    {waLink ? (
+                      <>
+                        {" "}
+                        <a href={waLink} target="_blank" rel="noopener noreferrer">
+                          Also send it on WhatsApp
+                        </a>{" "}
+                        (press Send there).
+                      </>
+                    ) : null}
                   </p>
                 )}
                 <button type="submit" className="svc-send" disabled={status === "sending"}>

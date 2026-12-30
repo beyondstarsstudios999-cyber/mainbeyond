@@ -79,10 +79,11 @@ function WeddingBookingPage() {
   const [honey, setHoney] = useState("");
 
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState<"" | "email" | "whatsapp">("");
-  const [done, setDone] = useState<"" | "email" | "whatsapp">("");
+  const [busy, setBusy] = useState<"" | "email">("");
+  const [mailed, setMailed] = useState(false);
+  const [waLink, setWaLink] = useState("");
+  const [done, setDone] = useState<"" | "email">("");
   const [pdf, setPdf] = useState<{ blob: Blob; url: string; name: string } | null>(null);
-  const [canShare, setCanShare] = useState(false);
   const [shareMessage, setShareMessage] = useState("");
   const [captchaOk, setCaptchaOk] = useState(!SITE_KEY);
 
@@ -187,15 +188,6 @@ function WeddingBookingPage() {
     const name = `BeyondStars-Wedding-Booking-${safeName(d.partner1)}-${safeName(d.partner2)}.pdf`;
     const url = URL.createObjectURL(blob);
     setPdf({ blob, url, name });
-    try {
-      setCanShare(
-        typeof navigator !== "undefined" &&
-          !!navigator.canShare &&
-          navigator.canShare({ files: [new File([blob], name, { type: "application/pdf" })] }),
-      );
-    } catch {
-      setCanShare(false);
-    }
     return { blob, url, name };
   };
 
@@ -222,6 +214,15 @@ function WeddingBookingPage() {
       return;
     }
     setBusy("email");
+    // Opened during the click so pop-up blockers allow it; closed again if WhatsApp isn't needed.
+    const win = window.open("", "_blank");
+    const openWhatsApp = (text: string) => {
+      const href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
+      setWaLink(href);
+      if (!win) return;
+      win.opener = null;
+      win.location.href = href;
+    };
     try {
       const d = data();
       const token = widgetId.current !== null ? (getRecaptcha()?.getResponse(widgetId.current) ?? "") : "";
@@ -250,6 +251,10 @@ function WeddingBookingPage() {
 
       if (res?.ok) {
         makePdf(d);
+        const sent = (await res.json().catch(() => ({}))) as { whatsapp?: boolean };
+        setMailed(true);
+        if (sent.whatsapp) win?.close();
+        else openWhatsApp(summaryText(d));
         setDone("email");
         resetCaptcha();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -260,14 +265,14 @@ function WeddingBookingPage() {
         resetCaptcha();
         return;
       }
-      if (res && res.status !== 503) {
+      if (res && res.status !== 503 && res.status !== 502) {
         resetCaptcha(); // token is single-use
-        setError("Sorry, that didn’t send. Please check your details and try again, or use the WhatsApp option below.");
+        setError("Sorry, that didn’t send. Please check your details and try again, or message us on WhatsApp.");
         return;
       }
 
-      // Fallback: Formspree
-      if (!(await verifyCaptcha())) {
+      // Fallback: Formspree (after a 502 the server has already checked the captcha)
+      if (res?.status !== 502 && !(await verifyCaptcha())) {
         setError("The “I’m not a robot” check didn’t pass. Please tick it again and retry.");
         resetCaptcha();
         return;
@@ -306,61 +311,21 @@ function WeddingBookingPage() {
         ok = r.ok;
       }
       if (!ok) throw new Error("send failed");
+      openWhatsApp(summaryText(d));
       setDone("email");
       resetCaptcha();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
       resetCaptcha();
-      setError("Sorry, that didn’t send. Please try again, or use the WhatsApp option below.");
+      setError("Sorry, that didn’t send. Please try again, or message us on WhatsApp.");
     } finally {
-      setBusy("");
-    }
-  };
-
-  // ---------- send by WhatsApp (PDF saved, then chat opens with the details) ----------
-  const sendWhatsApp = async () => {
-    if (busy) return;
-    const problem = validate();
-    setError(problem);
-    if (problem) return;
-    // Open the tab now (inside the click) so pop-up blockers allow it after the async work below.
-    const win = window.open("", "_blank");
-    setBusy("whatsapp");
-    try {
-      if (!(await verifyCaptcha())) {
-        win?.close();
-        setError("The “I’m not a robot” check didn’t pass. Please tick it again and retry.");
-        resetCaptcha();
-        return;
+      // close the tab if nothing was loaded into it (the send failed)
+      try {
+        if (win && win.location.href === "about:blank") win.close();
+      } catch {
+        // the tab is already on WhatsApp
       }
-      const d = data();
-      const file = makePdf(d);
-      download(file.url, file.name);
-      const text = `${summaryText(d)}\n\nMy completed booking form (PDF) is attached. Please confirm availability and next steps.`;
-      const href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
-      if (win) win.location.href = href;
-      else window.location.href = href;
-      setDone("whatsapp");
-      resetCaptcha();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch {
-      win?.close();
-      setError("Sorry, we couldn’t prepare your PDF. Please try again.");
-    } finally {
       setBusy("");
-    }
-  };
-
-  const sharePdf = async () => {
-    if (!pdf) return;
-    try {
-      await navigator.share({
-        files: [new File([pdf.blob], pdf.name, { type: "application/pdf" })],
-        title: "BeyondStars wedding booking",
-        text: "My completed wedding booking form for BeyondStars Studios.",
-      });
-    } catch {
-      // cancelled: nothing to do
     }
   };
 
@@ -427,8 +392,18 @@ function WeddingBookingPage() {
               <div className="bk-done" role="status">
                 <h2>Thank you, your booking enquiry has been sent.</h2>
                 <p>
-                  We’ll confirm availability and your next steps soon, and a confirmation email with your PDF is on its way
-                  to you. Your date is secured only after we confirm the R1 500 booking deposit.
+                  We’ll confirm availability and your next steps soon.
+                  {mailed ? " A confirmation email with your PDF is on its way to you." : ""} Your date is secured only
+                  after we confirm the R1 500 booking deposit.
+                  {waLink && (
+                    <>
+                      {" "}
+                      <a href={waLink} target="_blank" rel="noopener noreferrer">
+                        Also send it on WhatsApp
+                      </a>{" "}
+                      (press Send there).
+                    </>
+                  )}
                 </p>
                 {pdf && (
                   <button type="button" className="bk-btn bk-btn-alt" onClick={() => download(pdf.url, pdf.name)}>
@@ -438,27 +413,6 @@ function WeddingBookingPage() {
               </div>
             )}
 
-            {done === "whatsapp" && (
-              <div className="bk-done" role="status">
-                <h2>Your booking form is ready as a PDF.</h2>
-                <p>
-                  WhatsApp has opened with your details. <b>Tap the paperclip in WhatsApp and attach the PDF</b> that
-                  was just saved to your device{pdf ? ` (${pdf.name})` : ""}, then press Send.
-                </p>
-                <div className="bk-done-actions">
-                  {pdf && canShare && (
-                    <button type="button" className="bk-btn" onClick={sharePdf}>
-                      Share the PDF now
-                    </button>
-                  )}
-                  {pdf && (
-                    <button type="button" className="bk-btn bk-btn-alt" onClick={() => download(pdf.url, pdf.name)}>
-                      Download the PDF again
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
 
             <form className="bk-form" onSubmit={submitEmail} noValidate>
               <div className="bk-share-bar">
@@ -612,15 +566,10 @@ function WeddingBookingPage() {
                 <button type="submit" className="bk-btn" disabled={!!busy}>
                   {busy === "email" ? "Sending…" : "Submit Wedding Booking Enquiry"}
                 </button>
-                <button type="button" className="bk-btn bk-btn-alt" onClick={sendWhatsApp} disabled={!!busy}>
-                  {busy === "whatsapp" ? "Preparing PDF…" : "Send booking details via WhatsApp instead"}
-                </button>
               </div>
 
               <p className="bk-foot">
-                Your completed form is converted into a PDF. By email it is sent straight to BeyondStars. On WhatsApp
-                the PDF is saved to your device and the chat opens with your details, so you can attach it and press
-                Send.
+                Your completed form is converted into a PDF and sent straight to BeyondStars.
               </p>
             </form>
           </div>

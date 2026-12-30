@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
+import { notifyWhatsApp } from "../lib/whatsapp-notify";
 import { PAYMENT_SCHEDULE, PACKAGE_INCLUSIONS, buildBookingPdf, formatWeddingDate } from "../lib/bookingPdf";
 
 const json = (body: unknown, status = 200) =>
@@ -200,7 +201,14 @@ export const Route = createFileRoute("/api/booking")({
           attachments: [attachment],
         });
 
-        return json({ ok: true, reference });
+        const whatsapp = await notifyWhatsApp(
+          `${partner1} & ${partner2}`,
+          `${phone} / ${email}`,
+          "Wedding booking",
+          `${when} at ${venue} (${reference})`,
+        );
+
+        return json({ ok: true, reference, whatsapp });
       },
       GET: async () => json({ error: "Method not allowed" }, 405),
     },

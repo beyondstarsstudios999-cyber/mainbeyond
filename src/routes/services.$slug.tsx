@@ -3,10 +3,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { FloatingWhatsApp } from "../components/FloatingWhatsApp";
 import { SERVICES, findService } from "../lib/services";
 import { useCaptcha } from "../components/useCaptcha";
+import { sendQuote } from "../lib/send-quote";
 
 const LOGO_URL = "/assets/beyondstars-logo-gold-2026-oct09.svg";
 const WA_NUMBER = "27672338490";
-const FORMSPREE_URL = "https://formspree.io/f/myewrell";
 
 // What a visitor sees after pressing "Book now" on one of these.
 const DETAILS: Record<string, { intro: string; includes: string[] }> = {
@@ -69,6 +69,8 @@ function ServicePage() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [honey, setHoney] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+  const [waLink, setWaLink] = useState("");
   const [picked, setPicked] = useState("");
   const [only, setOnly] = useState(false);
 
@@ -149,7 +151,7 @@ function ServicePage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (status === "sending") return;
-    const problem = validate();
+    const problem = validate() || (email.trim() ? "" : "Please enter your email so we can confirm we got your request.");
     setError(problem);
     if (problem) return;
     if (honey) {
@@ -159,59 +161,49 @@ function ServicePage() {
     }
 
     setStatus("sending");
-    const blocked = await captcha.check();
-    if (blocked) {
+    const token = captcha.take();
+    if (token === null) {
       setStatus("idle");
-      setError(blocked);
+      setError("Please tick “I’m not a robot” before sending.");
       return;
     }
-    try {
-      const res = await fetch(FORMSPREE_URL, {
-        method: "POST",
-        headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({
-          _subject: `${service.title} request — ${name.trim()}`,
-          service: service.title,
-          option: option || "Not specified",
-          name: name.trim(),
-          phone: phone.trim(),
-          email: email.trim(),
-          date: date || "Not specified",
-          details: details.trim() || "None",
-          page: typeof window !== "undefined" ? window.location.href : "",
-        }),
-      });
-      if (!res.ok) throw new Error("Request failed");
-      setStatus("sent");
-      setName("");
-      setPhone("");
-      setEmail("");
-      setOption(picked);
-      setDate("");
-      setDetails("");
-    } catch {
-      setStatus("idle");
-      setError("Sorry, that didn’t send. Please try again, or use the WhatsApp button instead.");
-    }
-  };
-
-  const sendWhatsApp = async () => {
-    const problem = validate();
-    setError(problem);
-    if (problem) return;
-    // Open the tab during the click so pop-up blockers allow it.
-    const win = window.open("", "_blank");
-    const blocked = await captcha.check();
-    if (blocked) {
-      win?.close();
-      setError(blocked);
-      return;
-    }
+    // Opened during the click so pop-up blockers allow it; closed again if WhatsApp was sent automatically.
     const href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(buildMessage())}`;
-    if (win) {
+    const win = window.open("", "_blank");
+    const result = await sendQuote(
+      {
+        subject: `${service.title} quote request`,
+        name: name.trim(),
+        phone: phone.trim(),
+        email: email.trim(),
+        service: service.title,
+        option,
+        date,
+        message: details.trim(),
+      },
+      token,
+    );
+    captcha.reset(); // each tick can only be used once
+    if (!result.ok) {
+      win?.close();
+      setStatus("idle");
+      setError(result.captcha ? "The “I’m not a robot” check didn’t pass. Please tick it again." : "Sorry, that didn’t send. Please try again, or use the WhatsApp button instead.");
+      return;
+    }
+    setConfirmed(result.confirmed);
+    if (result.whatsapp) win?.close();
+    else if (win) {
       win.opener = null;
       win.location.href = href;
-    } else window.location.href = href;
+    }
+    setWaLink(result.whatsapp ? "" : href);
+    setStatus("sent");
+    setName("");
+    setPhone("");
+    setEmail("");
+    setOption(picked);
+    setDate("");
+    setDetails("");
   };
 
   const others = SERVICES.filter((s) => s.slug !== service.slug);
@@ -290,7 +282,7 @@ function ServicePage() {
                 />
               </label>
               <label>
-                <span>Email (optional)</span>
+                <span>Email *</span>
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
               </label>
               <label style={picked ? { display: "none" } : undefined}>
@@ -338,7 +330,16 @@ function ServicePage() {
               ) : null}
               {status === "sent" ? (
                 <p className="svc-sent svc-full" role="status">
-                  Thank you, your request has been sent. We’ll be in touch soon. Need us sooner? Message us on{" "}
+                  Thank you, your request has been sent. We’ll be in touch soon.{confirmed ? " We’ve emailed you a confirmation." : ""}
+                    {waLink ? (
+                      <>
+                        {" "}
+                        <a href={waLink} target="_blank" rel="noopener noreferrer">
+                          Also send it on WhatsApp
+                        </a>{" "}
+                        (press Send there).
+                      </>
+                    ) : null} Need us sooner? Message us on{" "}
                   <a href={`https://wa.me/${WA_NUMBER}`} target="_blank" rel="noopener noreferrer">
                     WhatsApp
                   </a>
@@ -349,9 +350,6 @@ function ServicePage() {
               <div className="svc-form-actions svc-full">
                 <button type="submit" className="svc-send" disabled={status === "sending"}>
                   {status === "sending" ? "Sending…" : "Send request"}
-                </button>
-                <button type="button" className="svc-send svc-send-alt" onClick={sendWhatsApp}>
-                  Or send on WhatsApp
                 </button>
               </div>
             </form>
